@@ -245,10 +245,10 @@ class _GameScreenState extends State<GameScreen> {
     final validHover = hoverPiece != null &&
         game.canPlace(hoverPiece, _hoverRow, _hoverCol);
     final ghost = validHover
-        ? {for (final (r, c) in hoverPiece!.cells) (_hoverRow + r, _hoverCol + c)}
+        ? {for (final (r, c) in hoverPiece.cells) (_hoverRow + r, _hoverCol + c)}
         : <(int, int)>{};
     final willClear = validHover
-        ? game.cellsClearedIf(hoverPiece!, _hoverRow, _hoverCol)
+        ? game.cellsClearedIf(hoverPiece, _hoverRow, _hoverCol)
         : <(int, int)>{};
 
     return DragTarget<int>(
