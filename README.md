@@ -10,3 +10,4 @@ html va css da birinchi yozgan kodlarim
 - **Buyurtmalar** — yuk mashinalariga mahsulot jo'natish
 - **Hosil bayrami** — match-3 mini-o'yini: darajalar, maxsus donalar, yashiklar, hayotlar va yulduzlar
 - Ovoz effektlari va fon musiqasi (Web Audio), jarayon brauzerda saqlanadi
+- **Android ilova** — `android/` papkasida (qo'llanma: `android/README.md`)

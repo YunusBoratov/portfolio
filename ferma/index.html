@@ -4,9 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Oltin Dala — ferma o'yini</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
+  @font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/baloo2-latin.woff2) format("woff2")}
   /* VOICE: quvnoq, iliq qishloq o'yini
      IDEA: yog'och lavhalar va qo'lda chizilgan stikerlar
      PICTURE: o'yin maydoni — dala, binolar, mahsulotlar (barchasi SVG'da chizilgan)
@@ -190,6 +189,15 @@
   .endstars{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:6px 0}
   .endstars .off{filter:grayscale(1);opacity:.35}
   nav button{font-size:11px}
+
+  #xptxt{white-space:nowrap}
+  @media (max-width:400px){
+    .top{gap:5px;padding:8px 6px 4px}
+    .pill{font-size:14px;padding:2px 7px 2px 3px;gap:3px}
+    .pill>.ic{width:22px;height:22px}
+    .star{width:26px;height:26px}.star b{font-size:12px}
+    .iconbtn{width:36px;height:36px}
+  }
 </style>
 </head>
 <body>
@@ -1292,6 +1300,15 @@ document.addEventListener("click",e=>{
   }
 });
 
+/* Android ilova uchun: orqaga tugmasi va fonga o'tish */
+window.onAndroidBack=()=>{
+  if($("#modalbg").classList.contains("show")){ if(M&&M.over) m3exit(); else closeModal(); return true; }
+  if(M){ m3quit(); return true; }
+  if(S.tab!=="field"){ S.tab="field"; render(); save(); return true; }
+  return false;
+};
+window.onAndroidPause=()=>{ save(); try{AU.ctx&&AU.ctx.suspend()}catch(e){} };
+window.onAndroidResume=()=>{ try{AU.ctx&&AU.ctx.resume()}catch(e){} render(); };
 window.__g={get S(){return S},render,get M(){return M},trySwap,findRuns:()=>findRuns(),clearCells,gravity};
 setInterval(()=>render(false),1000);
 render();
