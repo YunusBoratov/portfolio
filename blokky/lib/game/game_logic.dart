@@ -114,6 +114,23 @@ class GameState {
     _refillTray();
   }
 
+  /// Bomba: (row, col) atrofidagi 3x3 maydonni tozalaydi.
+  /// Tozalangan (avval band bo'lgan) kataklarni qaytaradi.
+  Set<(int, int)> bomb(int row, int col) {
+    final cleared = <(int, int)>{};
+    for (var r = row - 1; r <= row + 1; r++) {
+      for (var c = col - 1; c <= col + 1; c++) {
+        if (r < 0 || r >= size || c < 0 || c >= size) continue;
+        if (board[r][c] != null) {
+          board[r][c] = null;
+          cleared.add((r, c));
+        }
+      }
+    }
+    if (cleared.isNotEmpty) combo = 0;
+    return cleared;
+  }
+
   (int, int, Set<(int, int)>) _fullLines(bool Function(int r, int c) isFull) {
     final cleared = <(int, int)>{};
     var rows = 0;

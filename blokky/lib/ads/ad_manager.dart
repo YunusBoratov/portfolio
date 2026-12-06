@@ -159,10 +159,17 @@ class AdManager {
     ad.show();
   }
 
-  /// Mukofotli reklama. Foydalanuvchi oxirigacha ko'rsa, reklama yopilgach [onRewarded] chaqiriladi.
-  void showRewarded({required VoidCallback onRewarded}) {
+  /// Mukofotli reklama. Foydalanuvchi oxirigacha ko'rsa, reklama yopilgach [onRewarded] chaqiriladi,
+  /// aks holda (yopib qo'ysa yoki reklama chiqmasa) [onNotRewarded].
+  void showRewarded({
+    required VoidCallback onRewarded,
+    VoidCallback? onNotRewarded,
+  }) {
     final ad = _rewarded;
-    if (ad == null) return;
+    if (ad == null) {
+      onNotRewarded?.call();
+      return;
+    }
     _rewarded = null;
     rewardedReady.value = false;
 
@@ -171,11 +178,16 @@ class AdManager {
       onAdDismissedFullScreenContent: (a) {
         a.dispose();
         _loadRewarded();
-        if (earned) onRewarded();
+        if (earned) {
+          onRewarded();
+        } else {
+          onNotRewarded?.call();
+        }
       },
       onAdFailedToShowFullScreenContent: (a, error) {
         a.dispose();
         _loadRewarded();
+        onNotRewarded?.call();
       },
     );
     _lastAdTime = DateTime.now();

@@ -88,6 +88,21 @@ void main() {
     expect(g.isGameOver, isFalse);
   });
 
+  test('bomba 3x3 maydonni tozalaydi, chetda ham ishlaydi', () {
+    final g = GameState(rng: Random(1));
+    for (var r = 0; r < 8; r++) {
+      for (var c = 0; c < 8; c++) {
+        g.board[r][c] = 0;
+      }
+    }
+    expect(g.bomb(4, 4).length, 9);
+    expect(g.board[3][3], isNull);
+    expect(g.board[5][5], isNull);
+    expect(g.board[2][2], 0);
+    expect(g.bomb(0, 0).length, 4);
+    expect(g.bomb(0, 0), isEmpty);
+  });
+
   test('barcha shakllar to\'g\'ri o\'qiladi', () {
     for (final s in kShapes) {
       final p = Piece.fromPattern(s, 0);
