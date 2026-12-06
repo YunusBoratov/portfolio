@@ -1,0 +1,6 @@
+{
+  "appId": "uz.wordwheel.game",
+  "appName": "Word Wheel",
+  "webDir": "www",
+  "android": { "backgroundColor": "#1b2a4e" }
+}
