@@ -4,60 +4,75 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Oltin Dala — ferma o'yini</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
+  /* VOICE: quvnoq, iliq qishloq o'yini
+     IDEA: yog'och lavhalar va qo'lda chizilgan stikerlar
+     PICTURE: o'yin maydoni — dala, binolar, mahsulotlar (barchasi SVG'da chizilgan)
+     COLOUR/TYPE: osmon ko'ki, o't yashili, yog'och jigarrangi; Baloo 2
+     LAYOUT: tepada panel, o'rtada maydon, pastda menyu */
   :root{
     --sky:#bfe6ff; --grass:#7cc95a; --grass-d:#5aa63d; --soil:#8a5a35; --soil-d:#6b4326;
     --wood:#c98b4f; --wood-d:#9c6534; --cream:#fff7e6; --ink:#3b2a1a; --gold:#ffcf3f;
     --blue:#3a8dde; --red:#e2574c; --green:#3fae52;
   }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%}
   body{
-    font-family:"Trebuchet MS",system-ui,sans-serif;color:var(--ink);
-    background:linear-gradient(var(--sky) 0 120px,var(--grass) 120px);
+    font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(circle at 4% 58px,#ffffffb0 0 22px,transparent 23px),
+      radial-gradient(circle at 11% 50px,#ffffffb0 0 16px,transparent 17px),
+      radial-gradient(circle at 96% 62px,#ffffffb0 0 18px,transparent 19px),
+      linear-gradient(var(--sky) 0 125px,#8fd46a 125px,var(--grass) 200px);
     user-select:none;overflow:hidden;
   }
+  .ic{display:inline-block;vertical-align:middle;flex:none;overflow:visible}
   #app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column}
 
-  /* top bar */
-  .top{display:flex;gap:8px;align-items:center;padding:10px 10px 6px}
-  .pill{background:var(--cream);border:3px solid var(--wood-d);border-radius:999px;padding:4px 10px;
-        font-weight:bold;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 var(--wood-d);font-size:15px}
+  /* tepa panel */
+  .top{display:flex;gap:8px;align-items:center;padding:10px 10px 4px}
+  .pill{background:var(--cream);border:3px solid var(--wood-d);border-radius:999px;padding:2px 10px 2px 4px;
+        font-weight:800;display:flex;align-items:center;gap:4px;box-shadow:0 3px 0 var(--wood-d);font-size:16px;line-height:1.2}
   .lvl{flex:1;position:relative;overflow:hidden}
   .lvl .bar{position:absolute;left:0;top:0;bottom:0;background:#9be37a;z-index:0;transition:width .4s}
   .lvl span{position:relative;z-index:1}
-  .lvl .star{background:var(--gold);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;
-             border:2px solid #c99a10;font-size:13px;position:relative;z-index:1}
-  .title{text-align:center;font-weight:900;font-size:22px;color:#fff;letter-spacing:1px;
-         text-shadow:0 2px 0 var(--wood-d),0 0 6px rgba(0,0,0,.25);margin:2px 0 4px}
+  .star{position:relative;z-index:1;width:30px;height:30px;display:grid;place-items:center;flex:none}
+  .star svg{position:absolute;inset:0}
+  .star b{position:relative;font-size:13px;color:#7a4b00;margin-top:2px}
+  .title{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:26px;color:#fff;
+         text-shadow:0 2px 0 var(--wood-d),0 0 6px rgba(0,0,0,.25);margin:0 0 2px;line-height:1.1}
 
-  /* content */
   main{flex:1;overflow-y:auto;padding:6px 10px 12px}
-  .section-h{font-weight:900;color:#fff;text-shadow:0 2px 0 var(--grass-d);margin:6px 2px 8px;font-size:18px}
+  .section-h{font-weight:800;color:#fff;text-shadow:0 2px 0 var(--grass-d);margin:6px 2px 8px;font-size:20px;
+             display:flex;align-items:center;gap:6px}
 
-  .field{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
-         background:var(--grass-d);padding:10px;border-radius:16px;border:3px solid #4a8a32}
+  /* dala */
+  .field{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+         background:radial-gradient(#6fbf4f 1px,transparent 1.5px) 0 0/10px 10px,var(--grass-d);
+         padding:10px;border-radius:16px;border:3px solid #4a8a32;box-shadow:inset 0 3px 0 #4a8a32}
   .plot{aspect-ratio:1;border-radius:12px;background:
          repeating-linear-gradient(0deg,var(--soil) 0 9px,var(--soil-d) 9px 12px);
          border:3px solid var(--soil-d);position:relative;display:grid;place-items:center;
-         font-size:34px;cursor:pointer;transition:transform .1s}
+         cursor:pointer;transition:transform .1s;box-shadow:0 3px 0 #3f7a2b}
   .plot:active{transform:scale(.94)}
-  .plot.locked{background:#6aa84f;border:3px dashed #3f7a2b;font-size:14px;color:#fff;font-weight:bold;text-align:center}
-  .plot .sprout{font-size:22px;opacity:.9}
+  .plot .plus{color:#ffffff88;font-size:22px;font-weight:800}
+  .plot.locked{background:#6aa84f;border:3px dashed #3f7a2b;font-size:13px;color:#fff;font-weight:800;text-align:center;line-height:1.2;box-shadow:none}
   .plot .ready{animation:bob 1s infinite}
   .plot .t{position:absolute;bottom:3px;left:4px;right:4px;height:6px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}
   .plot .t i{display:block;height:100%;background:var(--gold)}
-  .plot .tt{position:absolute;top:2px;right:4px;font-size:10px;color:#fff;font-weight:bold;text-shadow:0 1px 1px #000}
+  .plot .tt{position:absolute;top:1px;right:4px;font-size:11px;color:#fff;font-weight:800;text-shadow:0 1px 1px #000}
   @keyframes bob{50%{transform:translateY(-4px) scale(1.08)}}
 
   .card{background:var(--cream);border:3px solid var(--wood-d);border-radius:16px;padding:10px;margin-bottom:10px;
         box-shadow:0 4px 0 var(--wood-d)}
   .row{display:flex;align-items:center;gap:10px}
-  .big{font-size:38px;width:52px;text-align:center}
+  .big{width:64px;display:grid;place-items:center;flex:none}
   .grow{flex:1}
-  .muted{opacity:.7;font-size:13px}
-  .btn{border:none;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px;color:#fff;cursor:pointer;
-       background:var(--green);box-shadow:0 3px 0 #2a7a38;font-family:inherit}
+  .muted{opacity:.75;font-size:14px}
+  .btn{border:none;border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;color:#fff;cursor:pointer;
+       background:var(--green);box-shadow:0 3px 0 #2a7a38;font-family:inherit;display:inline-flex;align-items:center;gap:4px;justify-content:center;min-height:40px}
   .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #2a7a38}
   .btn.blue{background:var(--blue);box-shadow:0 3px 0 #23629f}
   .btn.red{background:var(--red);box-shadow:0 3px 0 #a33a31}
@@ -65,78 +80,246 @@
   .btn:disabled{background:#b9b0a0;box-shadow:0 3px 0 #8d8576;cursor:default}
 
   .recipes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-  .recipe{border:2px solid var(--wood);border-radius:10px;padding:5px 7px;background:#fff;font-size:13px;cursor:pointer}
+  .recipe{border:2px solid var(--wood);border-radius:10px;padding:4px 7px;background:#fff;font-size:13px;cursor:pointer;
+          display:flex;align-items:center;gap:3px;flex-wrap:wrap}
   .recipe.no{opacity:.45}
-  .queue{display:flex;gap:6px;margin-top:8px;align-items:center}
-  .slot{width:44px;height:44px;border-radius:10px;border:2px dashed var(--wood);display:grid;place-items:center;font-size:24px;position:relative;background:#fff}
+  .queue{display:flex;gap:6px;margin-top:6px;align-items:center}
+  .slot{width:46px;height:46px;border-radius:10px;border:2px dashed var(--wood);display:grid;place-items:center;position:relative;background:#fff}
   .slot.done{border:2px solid var(--green);background:#e5ffe0;cursor:pointer;animation:bob 1s infinite}
-  .slot small{position:absolute;bottom:-1px;font-size:9px;font-weight:bold}
+  .slot small{position:absolute;bottom:-3px;font-size:10px;font-weight:800;background:#fff;border-radius:6px;padding:0 3px;line-height:1.3}
 
-  .order{display:grid;grid-template-columns:1fr auto;gap:6px}
-  .needs{display:flex;gap:8px;flex-wrap:wrap}
-  .need{background:#fff;border:2px solid var(--wood);border-radius:10px;padding:3px 7px;font-weight:bold}
+  .order{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+  .needs{display:flex;gap:6px;flex-wrap:wrap}
+  .need{background:#fff;border:2px solid var(--wood);border-radius:10px;padding:1px 7px 1px 2px;font-weight:800;display:flex;align-items:center;gap:2px}
   .need.ok{border-color:var(--green);background:#e5ffe0}
   .need.bad{border-color:var(--red);background:#ffe9e7}
 
-  .inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
-  .item{background:#fff;border:2px solid var(--wood);border-radius:10px;text-align:center;padding:4px;font-weight:bold}
-  .item div{font-size:26px}
+  .inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+  .item{background:#fff;border:2px solid var(--wood);border-radius:10px;text-align:center;padding:4px;font-weight:800;cursor:pointer}
 
-  /* bottom nav */
-  nav{display:flex;background:var(--wood);border-top:4px solid var(--wood-d);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-  nav button{flex:1;background:none;border:none;color:#fff;font-weight:bold;font-family:inherit;font-size:12px;
-             display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border-radius:12px;cursor:pointer;position:relative}
-  nav button b{font-size:24px}
+  nav{display:flex;background:linear-gradient(#d39a5c,var(--wood));border-top:4px solid var(--wood-d);padding:4px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;background:none;border:none;color:#fff;font-weight:800;font-family:inherit;font-size:12px;text-shadow:0 1px 0 var(--wood-d);
+             display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 2px;border-radius:12px;cursor:pointer;position:relative}
   nav button.on{background:var(--wood-d)}
   nav .badge{position:absolute;top:0;right:12%;background:var(--red);border-radius:999px;font-size:11px;padding:0 6px;border:2px solid #fff}
 
-  /* modal + toasts */
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
   .modal-bg.show{display:flex}
   .modal{background:var(--cream);width:100%;max-width:560px;border-radius:20px 20px 0 0;border:4px solid var(--wood-d);
          border-bottom:none;padding:14px;max-height:75vh;overflow:auto;animation:up .2s}
   @keyframes up{from{transform:translateY(60px);opacity:0}}
-  .modal h3{margin:0 0 10px}
-  .seedgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .seed{background:#fff;border:3px solid var(--wood);border-radius:14px;padding:8px;text-align:center;cursor:pointer;font-size:13px}
-  .seed div{font-size:34px}
-  .seed.no{opacity:.4}
+  .modal h3{margin:0 0 10px;font-size:20px}
+  .seedgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .seed{background:#fff;border:3px solid var(--wood);border-radius:14px;padding:6px;text-align:center;cursor:pointer;font-size:13px;line-height:1.3}
+  .seed.no{opacity:.45}
   #toasts{position:fixed;top:70px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:20}
-  .toast{background:rgba(59,42,26,.92);color:#fff;padding:8px 14px;border-radius:12px;font-weight:bold;animation:fade 2.2s forwards}
+  .toast{background:rgba(59,42,26,.92);color:#fff;padding:6px 14px;border-radius:12px;font-weight:800;animation:fade 2.2s forwards;display:flex;align-items:center;gap:6px}
   @keyframes fade{0%{opacity:0;transform:translateY(-8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
-  .float{position:fixed;font-weight:900;font-size:18px;pointer-events:none;z-index:30;animation:rise 1s forwards;text-shadow:0 2px 2px #fff}
+  .float{position:fixed;font-weight:800;font-size:19px;pointer-events:none;z-index:30;animation:rise 1s forwards;
+         text-shadow:0 2px 0 #fff;display:flex;align-items:center;gap:2px}
   @keyframes rise{to{transform:translateY(-50px);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.plot .ready,.slot.done{animation:none}}
 </style>
 </head>
 <body>
+<svg id="sprites" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 <div id="app">
   <div class="top">
-    <div class="pill lvl"><div class="bar" id="xpbar"></div><div class="star" id="lvl">1</div><span id="xptxt">0/20</span></div>
-    <div class="pill">🪙 <span id="coins">0</span></div>
-    <div class="pill" id="barnpill">🏚️ <span id="barn">0/50</span></div>
+    <div class="pill lvl"><div class="bar" id="xpbar"></div><div class="star" id="lvlstar"></div><span id="xptxt">0/20</span></div>
+    <div class="pill" id="coinpill"><span id="coins">0</span></div>
+    <div class="pill" id="barnpill"><span id="barn">0/50</span></div>
   </div>
-  <div class="title">🌻 Oltin Dala</div>
+  <div class="title" id="title">Oltin Dala</div>
   <main id="view"></main>
   <nav id="nav">
-    <button data-tab="field" class="on"><b>🌱</b>Dala</button>
-    <button data-tab="build"><b>🏭</b>Binolar</button>
-    <button data-tab="orders"><b>🚚</b>Buyurtma<span class="badge" id="obadge" hidden>!</span></button>
-    <button data-tab="barn"><b>🏚️</b>Ombor</button>
-    <button data-tab="shop"><b>🛒</b>Do'kon</button>
+    <button data-tab="field" class="on">Dala</button>
+    <button data-tab="build">Binolar</button>
+    <button data-tab="orders">Buyurtma<span class="badge" id="obadge" hidden>!</span></button>
+    <button data-tab="barn">Ombor</button>
+    <button data-tab="shop">Do'kon</button>
   </nav>
 </div>
 <div class="modal-bg" id="modalbg"><div class="modal" id="modal"></div></div>
 <div id="toasts"></div>
 
 <script>
+{
+/* ================= CHIZILGAN RASMLAR (SVG) ================= */
+const L=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const R=(id,a,b)=>`<radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+const SH=(rx=17,cy=59)=>`<ellipse cx="32" cy="${cy}" rx="${rx}" ry="3.5" fill="#3b2a1a" opacity=".2"/>`;
+const HL=(x,y,rx,ry,r=-30)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".55" transform="rotate(${r} ${x} ${y})"/>`;
+const starPath=(cx,cy,Ro,Ri,n=5)=>{let d="";for(let i=0;i<n*2;i++){const r=i%2?Ri:Ro,a=Math.PI*i/n-Math.PI/2;d+=(i?"L":"M")+(cx+r*Math.cos(a)).toFixed(1)+" "+(cy+r*Math.sin(a)).toFixed(1)}return d+"Z"};
+const use=(k,x,y,s)=>`<use href="#i-${k}" x="${x}" y="${y}" width="${s}" height="${s}"/>`;
+
+const DEFS = [
+  L("gGold","#ffe27a","#e0a10c"), L("gWheat","#ffe58a","#d9a520"), L("gLeaf","#8fdc5a","#3f9a2e"),
+  R("gCorn","#fff3a0","#f0b81c"), L("gCarrot","#ffa24a","#e0621a"), R("gRed","#ff8f80","#c8261c"),
+  R("gCream","#ffffff","#e6d7bb"), L("gBread","#e8a85a","#a8601f"), L("gCrust","#f3c27a","#c98a3c"),
+  L("gWood","#d9a066","#9c6534"), L("gRoofR","#ec6a5e","#a33a31"), L("gRoofB","#6db3f5","#2f6fb5"),
+  L("gWall","#fff6e3","#e6cfa5"), L("gGlass","#f2faff","#b9d9ef"), L("gCheese","#ffe680","#f0b21a"),
+  L("gOrange","#ffc85a","#f08a12"), L("gBlue","#7cc0ff","#2f74c9"), L("gSack","#ead0a0","#b89056"),
+  L("gMetal","#e3e9ee","#8a99a6"), L("gRedL","#f2665a","#b3261d"), R("gSun","#fff6b0","#ffb81c"),
+  // bug'doy boshog'i (boshqa rasmlarda qayta ishlatiladi)
+  `<g id="ear">${[0,1,2,3,4].map(i=>{const y=4+i*4.2;return `
+     <path d="M-3 ${y} l-5 -7M3 ${y} l5 -7" stroke="#e8bd4a" stroke-width=".8"/>
+     <ellipse cx="-3.2" cy="${y}" rx="2.7" ry="4.2" fill="url(#gWheat)" stroke="#b8860b" stroke-width=".6" transform="rotate(-28 -3.2 ${y})"/>
+     <ellipse cx="3.2" cy="${y}" rx="2.7" ry="4.2" fill="url(#gWheat)" stroke="#b8860b" stroke-width=".6" transform="rotate(28 3.2 ${y})"/>`}).join("")}
+     <ellipse cx="0" cy="0" rx="2.5" ry="4.2" fill="url(#gWheat)" stroke="#b8860b" stroke-width=".6"/></g>`,
+].join("");
+
+const cowHead=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">
+  <path d="M-11 -8 Q-16 -12 -17 -6 Q-14 -4 -10 -5Z M11 -8 Q16 -12 17 -6 Q14 -4 10 -5Z" fill="#f2c9b8" stroke="#3b2a1a" stroke-width="1"/>
+  <path d="M-7 -11 Q-9 -16 -6 -17 M7 -11 Q9 -16 6 -17" stroke="#d9c39a" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <ellipse cx="0" cy="-2" rx="10" ry="10" fill="#fff" stroke="#3b2a1a" stroke-width="1.2"/>
+  <path d="M-9 -6 Q-4 -9 -3 -3 Q-7 0 -9 -2Z M5 -10 Q9 -8 8 -4 Q5 -5 4 -8Z" fill="#3b2a1a"/>
+  <circle cx="-4" cy="-3" r="1.6" fill="#3b2a1a"/><circle cx="4" cy="-3" r="1.6" fill="#3b2a1a"/>
+  <ellipse cx="0" cy="5" rx="8" ry="5.5" fill="#f7a8a0" stroke="#3b2a1a" stroke-width="1"/>
+  <ellipse cx="-3" cy="5" rx="1.3" ry="1.8" fill="#a3524a"/><ellipse cx="3" cy="5" rx="1.3" ry="1.8" fill="#a3524a"/></g>`;
+const hen=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">
+  <path d="M-10 0 Q-12 -10 -2 -10 Q2 -18 8 -14 Q10 -8 8 -4 Q12 6 0 8 Q-10 8 -10 0Z" fill="#fff" stroke="#3b2a1a" stroke-width="1.2"/>
+  <path d="M-10 -2 Q-16 -8 -14 2Z" fill="#fff" stroke="#3b2a1a" stroke-width="1.2"/>
+  <path d="M2 -16 q1 -4 3 -1 q2 -3 3 1 q2 0 0 3Z" fill="#e2574c"/>
+  <path d="M9 -11 l5 1.5 -5 1.5Z" fill="#f2a516"/><circle cx="5" cy="-11" r="1.2" fill="#3b2a1a"/>
+  <path d="M8 -7 q2 2 0 4" fill="#e2574c"/><path d="M-4 -2 q4 4 8 0" stroke="#d9c9b0" stroke-width="1.5" fill="none"/>
+  <path d="M-2 8 v4 M3 8 v4" stroke="#f2a516" stroke-width="1.6"/></g>`;
+const stall=(c1,c2,goods,sign)=>`${SH(26)}
+  <rect x="10" y="22" width="4" height="34" fill="url(#gWood)"/><rect x="50" y="22" width="4" height="34" fill="url(#gWood)"/>
+  <path d="M6 12 L32 3 L58 12Z" fill="${c2}"/>
+  ${[0,1,2,3].map(i=>`<rect x="${6+i*13}" y="12" width="13" height="11" fill="${i%2?"#fff":c1}"/><circle cx="${12.5+i*13}" cy="23" r="6.5" fill="${i%2?"#fff":c1}"/>`).join("")}
+  <path d="M6 12 H58" stroke="${c2}" stroke-width="2"/>
+  <rect x="7" y="40" width="50" height="17" rx="2" fill="url(#gWood)"/>
+  <path d="M7 46 H57 M7 51 H57" stroke="#9c6534" stroke-width="1" opacity=".6"/>
+  ${goods}${sign||""}`;
+
+const SPR = {
+  wheat:`${SH(12)}<g stroke="#b8860b" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M32 57V30M32 57Q30 45 26.8 35M32 57Q34 45 37.2 35"/></g>
+    <use href="#ear" transform="translate(32 8)"/><use href="#ear" transform="translate(20 14) rotate(-18)"/><use href="#ear" transform="translate(44 14) rotate(18)"/>
+    <rect x="27.5" y="46" width="9" height="4.5" rx="1.5" fill="#c0392b"/>`,
+  corn:`${SH(13)}<path d="M32 58 C16 54 12 34 18 14 C22 30 27 42 34 50Z" fill="url(#gLeaf)"/><path d="M32 58 C48 54 52 34 46 14 C42 30 37 42 30 50Z" fill="url(#gLeaf)"/>
+    <clipPath id="cobC"><ellipse cx="32" cy="30" rx="11" ry="21"/></clipPath><ellipse cx="32" cy="30" rx="11" ry="21" fill="url(#gCorn)"/>
+    <g clip-path="url(#cobC)">${Array.from({length:11},(_,r)=>Array.from({length:6},(_,c)=>`<circle cx="${20+c*4.5+(r%2)*2.2}" cy="${10+r*4}" r="1.9" fill="#ffe270" stroke="#e0a10c" stroke-width=".5"/>`).join("")).join("")}</g>
+    ${HL(28,22,2.5,8,0)}<path d="M32 58 C24 52 22 44 24 36 C27 44 30 48 35 52Z" fill="#5fb83f"/>`,
+  carrot:`${SH(10)}<path d="M32 20 C28 10 22 6 20 2 C26 4 31 10 33 18Z M32 20 C32 10 32 6 33 1 C35 8 35 14 33 20Z M33 20 C36 10 42 6 46 4 C42 10 37 15 34 21Z" fill="url(#gLeaf)"/>
+    <path d="M21 22 Q32 16 43 22 Q42 34 34 58 Q32 61 30 58 Q22 34 21 22Z" fill="url(#gCarrot)"/>
+    <path d="M38 22 Q41 24 43 22 Q42 34 34 58 Q37 38 38 22Z" fill="#b8460c" opacity=".35"/>
+    <path d="M24 30 h6 M35 36 h5 M26 42 h5 M33 48 h3" stroke="#c25412" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M25 25 Q27 36 30 48" stroke="#fff" stroke-width="2" opacity=".45" fill="none" stroke-linecap="round"/>`,
+  tomato:`${SH(17)}<ellipse cx="32" cy="37" rx="21" ry="19" fill="url(#gRed)"/><path d="M22 23 Q18 37 25 53 M42 23 Q46 37 39 53" stroke="#a51d14" stroke-width="1.5" opacity=".3" fill="none"/>
+    <path d="${starPath(32,20,11,3.5)}" fill="url(#gLeaf)"/><rect x="30.5" y="11" width="3" height="8" rx="1.5" fill="#3f9a2e"/>${HL(24,29,5,3.5)}`,
+  straw:`${SH(13)}<path d="M32 58 C20 50 12 36 14 26 C16 18 24 17 32 20 C40 17 48 18 50 26 C52 36 44 50 32 58Z" fill="url(#gRed)"/>
+    ${[[22,28],[30,27],[40,28],[46,32],[18,35],[26,35],[35,35],[42,40],[23,43],[31,44],[37,49],[29,51]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1" ry="1.7" fill="#ffe27a"/>`).join("")}
+    <path d="${starPath(32,19,13,4,6)}" fill="url(#gLeaf)"/><rect x="30.5" y="7" width="3" height="9" rx="1.5" fill="#3f9a2e"/>${HL(21,25,3.5,2.5)}`,
+  cotton:`${SH(12)}<path d="M32 58 V44" stroke="#7a4b2a" stroke-width="3"/><path d="M14 42 Q32 56 50 42 Q42 50 32 50 Q22 50 14 42Z" fill="#8b5a2b"/>
+    ${[[22,36,11],[42,36,11],[32,24,12],[32,38,11]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#gCream)" stroke="#e0d2b6"/>`).join("")}
+    ${HL(28,19,4,2.5)}${HL(17,31,3,2)}`,
+  bread:`${SH(24,55)}<path d="M8 44 Q8 22 32 20 Q56 22 56 44 Q56 51 50 51 H14 Q8 51 8 44Z" fill="url(#gBread)"/>
+    <path d="M8 44 Q8 51 14 51 H50 Q56 51 56 44 Q40 48 8 44Z" fill="#8a4a18" opacity=".35"/>
+    <path d="M19 30 Q23 34 23 40 M31 27 Q35 32 35 39 M43 30 Q47 34 47 40" stroke="#f6d39a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <path d="M14 36 Q16 28 26 25" stroke="#fff" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/>`,
+  pie:`${SH(26,56)}<ellipse cx="32" cy="45" rx="27" ry="10" fill="url(#gMetal)"/><path d="M8 38 V43 Q8 52 32 53 Q56 52 56 43 V38Z" fill="url(#gCrust)"/>
+    <clipPath id="pieC"><ellipse cx="32" cy="38" rx="24" ry="10"/></clipPath><ellipse cx="32" cy="38" rx="24" ry="10" fill="#c8261c"/>
+    <g clip-path="url(#pieC)" stroke="#f3c27a" stroke-width="3.5">${[-3,-2,-1,0,1,2,3].map(k=>`<path d="M${32+k*8-8} 26 l16 24 M${32+k*8+8} 26 l-16 24"/>`).join("")}</g>
+    <ellipse cx="32" cy="38" rx="24" ry="10" fill="none" stroke="#d99a4c" stroke-width="3.5"/>`,
+  feed:`${SH(18)}<path d="M16 56 Q11 40 18 24 Q24 20 32 21 Q40 20 46 24 Q53 40 48 56 Q32 60 16 56Z" fill="url(#gSack)"/>
+    <path d="M22 22 Q26 12 21 7 Q32 12 43 7 Q38 12 42 22Z" fill="url(#gSack)"/><path d="M20 22 Q32 27 44 22" stroke="#7a4b2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="32" cy="40" r="9" fill="#fff" opacity=".55"/><use href="#ear" transform="translate(32 32) scale(.55)"/>
+    <path d="M42 30 Q46 42 44 52" stroke="#fff" stroke-width="2.5" opacity=".3" fill="none"/>
+    ${[[10,57],[14,59],[52,58],[55,56]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.6" ry="2.4" fill="url(#gWheat)"/>`).join("")}`,
+  milk:`${SH(13)}<path d="M22 26 Q22 20 26 16 V10 H38 V16 Q42 20 42 26 V54 Q42 58 38 58 H26 Q22 58 22 54Z" fill="url(#gGlass)" stroke="#9cc3de" stroke-width="1.5"/>
+    <path d="M23.5 28 H40.5 V54 Q40.5 56.5 38 56.5 H26 Q23.5 56.5 23.5 54Z" fill="#fff"/><rect x="25" y="5" width="14" height="7" rx="2" fill="url(#gBlue)"/>
+    <rect x="23.5" y="35" width="17" height="13" fill="url(#gBlue)"/><path d="M32 37.5 Q36 42.5 32 45.5 Q28 42.5 32 37.5Z" fill="#fff"/>
+    <rect x="26" y="19" width="3" height="34" rx="1.5" fill="#fff" opacity=".8"/>`,
+  egg:`<path d="M6 50 Q32 64 58 50 Q50 44 32 46 Q14 44 6 50Z" fill="#d8a94a"/><path d="M10 51 l8 -3 M18 54 l9 -4 M36 53 l9 -4 M46 52 l7 -3" stroke="#a87a26" stroke-width="1.2"/>
+    <ellipse cx="40" cy="34" rx="12" ry="15.5" fill="url(#gCream)" stroke="#d9c39a"/><ellipse cx="25" cy="38" rx="13" ry="16.5" fill="url(#gCream)" stroke="#d9c39a"/>
+    ${HL(20,30,3.5,5,20)}${HL(36,26,2.5,4,20)}<path d="M6 50 Q32 58 58 50 Q50 56 32 57 Q14 56 6 50Z" fill="#c7962f"/>`,
+  cheese:`${SH(24,56)}<path d="M8 30 L40 12 L58 25 L58 46 L8 52Z" fill="#f0b21a"/><path d="M8 30 L40 12 L58 25 L8 30Z" fill="url(#gCheese)"/>
+    <path d="M8 30 L58 25" stroke="#fff3b8" stroke-width="1.5"/><path d="M58 25 V46" stroke="#d9940c" stroke-width="1.5"/>
+    ${[[20,40,4,3],[38,37,3,2.5],[49,42,2.5,2],[30,46,2.5,2],[14,46,1.8,1.5],[36,21,3,1.4],[28,25,2,1]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#d9940c"/>`).join("")}`,
+  juice:`${SH(14)}<rect x="34" y="2" width="3.5" height="32" rx="1.5" fill="#e2574c" transform="rotate(12 36 18)"/>
+    <path d="M18 16 H46 L42 56 Q41 58 38 58 H26 Q23 58 22 56Z" fill="url(#gGlass)" opacity=".9"/><path d="M19.6 26 H44.4 L41.8 55 Q41 57 38 57 H26 Q23 57 22.2 55Z" fill="url(#gOrange)"/>
+    <circle cx="46" cy="17" r="8.5" fill="#ffc04a" stroke="#f08a12" stroke-width="2"/><path d="M46 9.5 V24.5 M38.5 17 H53.5 M40.7 11.7 L51.3 22.3 M51.3 11.7 L40.7 22.3" stroke="#f08a12" stroke-width="1"/>
+    <rect x="23" y="27" width="3" height="27" rx="1.5" fill="#fff" opacity=".6"/>`,
+  ketchup:`${SH(14)}<rect x="27" y="3" width="10" height="10" rx="2.5" fill="#fff" stroke="#d8d2c8"/>
+    <path d="M20 27 Q20 18 28 15 V12 H36 V15 Q44 18 44 27 V54 Q44 58 40 58 H24 Q20 58 20 54Z" fill="url(#gRedL)"/>
+    <rect x="20" y="32" width="24" height="15" fill="#fff7e6"/><circle cx="32" cy="40.5" r="5" fill="#e2574c"/><path d="${starPath(32,36,3.5,1.2)}" fill="#3f9a2e"/>
+    <rect x="23" y="20" width="3" height="10" rx="1.5" fill="#fff" opacity=".55"/>`,
+  cloth:`${SH(24,57)}<path d="M8 48 Q20 57 36 55 L37 59 Q18 61 8 53Z" fill="#2f74c9"/><rect x="10" y="22" width="38" height="26" fill="url(#gBlue)"/>
+    <g stroke="#fff" stroke-width="2" opacity=".4">${[0,1,2,3,4,5].map(i=>`<path d="M${12+i*7} 22 V48"/>`).join("")}</g>
+    <ellipse cx="10" cy="35" rx="5" ry="13" fill="#2f74c9"/><ellipse cx="48" cy="35" rx="5" ry="13" fill="#9ccfff"/>
+    <ellipse cx="48" cy="35" rx="3" ry="8" fill="none" stroke="#2f74c9" stroke-width="1.2"/><ellipse cx="48" cy="35" rx="1.3" ry="3.5" fill="#2f74c9"/>
+    <rect x="14" y="25" width="30" height="3" rx="1.5" fill="#fff" opacity=".45"/>`,
+  shirt:`${SH(18)}<path d="M21 9 L11 13 L3 26 L12 32 L18 27 V56 H46 V27 L52 32 L61 26 L53 13 L43 9 Q38 16 32 16 Q26 16 21 9Z" fill="url(#gBlue)" stroke="#23629f" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M23 10 Q32 21 41 10" stroke="#fff" stroke-width="2.5" fill="none"/><rect x="37" y="30" width="7" height="7" rx="1" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/>
+    <path d="M18 30 V52" stroke="#fff" stroke-width="2.5" opacity=".3"/>`,
+
+  coin:`<circle cx="32" cy="33" r="27" fill="#c99a10"/><circle cx="32" cy="31" r="27" fill="url(#gGold)" stroke="#c99a10" stroke-width="2.5"/>
+    <circle cx="32" cy="31" r="19.5" fill="none" stroke="#fff2b0" stroke-width="2.5" opacity=".8"/><path d="${starPath(32,32,11,4.5)}" fill="#f5c22a" stroke="#c99a10" stroke-width="1.5"/>
+    <path d="M14 22 A21 21 0 0 1 28 11" stroke="#fff" stroke-width="3.5" opacity=".6" fill="none" stroke-linecap="round"/>`,
+  star:`<path d="${starPath(32,34,30,13)}" fill="#c99a10"/><path d="${starPath(32,32,30,13)}" fill="url(#gGold)" stroke="#c99a10" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M27 20 L32 9" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>`,
+  sun:`<g stroke="#ffb81c" stroke-width="4" stroke-linecap="round">${[0,1,2,3,4,5,6,7].map(i=>`<path d="M32 4 V11" transform="rotate(${i*45} 32 32)"/>`).join("")}</g>
+    <circle cx="32" cy="32" r="16" fill="url(#gSun)" stroke="#f08a12" stroke-width="2"/>`,
+  sprout1:`<ellipse cx="32" cy="50" rx="14" ry="5" fill="#5a3820"/><path d="M32 50 V36" stroke="#4fa83a" stroke-width="3"/>
+    <path d="M32 38 Q22 26 14 34 Q22 42 32 38Z M32 38 Q42 26 50 34 Q42 42 32 38Z" fill="url(#gLeaf)"/>`,
+  sprout2:`<ellipse cx="32" cy="54" rx="16" ry="5" fill="#5a3820"/><path d="M32 54 V16" stroke="#4fa83a" stroke-width="3.5"/>
+    <path d="M32 44 Q20 32 10 40 Q20 50 32 44Z M32 36 Q44 24 54 32 Q44 42 32 36Z M32 28 Q22 16 14 22 Q22 32 32 28Z M32 20 Q40 8 48 12 Q42 22 32 20Z" fill="url(#gLeaf)"/>`,
+  lock:`<path d="M21 30 V22 A11 11 0 0 1 43 22 V30" stroke="url(#gMetal)" stroke-width="6" fill="none"/>
+    <rect x="13" y="28" width="38" height="28" rx="6" fill="url(#gGold)" stroke="#c99a10" stroke-width="2"/><circle cx="32" cy="39" r="4" fill="#7a5a00"/><rect x="30.5" y="41" width="3" height="8" rx="1.5" fill="#7a5a00"/>`,
+  truck:`${SH(28,57)}<rect x="3" y="14" width="35" height="30" rx="3" fill="url(#gWood)"/><path d="M8 14 V44 M15 14 V44 M22 14 V44 M29 14 V44" stroke="#9c6534" stroke-width="1.2"/>
+    <path d="M38 22 H50 Q52 22 53 24 L60 34 V46 H38Z" fill="url(#gRoofR)"/><path d="M41 25 H49 L55 34 H41Z" fill="url(#gGlass)"/>
+    <rect x="2" y="43" width="59" height="5" rx="2" fill="#7a4b2a"/><rect x="57" y="38" width="5" height="4" rx="1" fill="#ffe27a"/>
+    ${[16,48].map(x=>`<circle cx="${x}" cy="49" r="7.5" fill="#3b2a1a"/><circle cx="${x}" cy="49" r="3.2" fill="#cfd8e0"/>`).join("")}`,
+  barn:`${SH(24)}<path d="M10 30 L32 14 L54 30 V57 H10Z" fill="url(#gRoofR)"/><path d="M4 32 L32 7 L60 32 L56 36 L32 15 L8 36Z" fill="#6b4326"/>
+    <rect x="22" y="36" width="20" height="21" fill="#a33a31" stroke="#fff" stroke-width="2"/><path d="M22 36 L42 57 M42 36 L22 57" stroke="#fff" stroke-width="2"/>
+    <rect x="27.5" y="21" width="9" height="8" fill="#fff3dc" stroke="#fff" stroke-width="1.5"/><path d="M10 57 H54" stroke="#6b4326" stroke-width="2"/>`,
+  stall:stall("#e2574c","#a33a31",`<circle cx="18" cy="38" r="5" fill="url(#gRed)"/><circle cx="27" cy="38" r="5" fill="url(#gOrange)"/><circle cx="37" cy="38" r="5" fill="#8fdc5a"/><circle cx="46" cy="38" r="5" fill="url(#gRed)"/>`),
+  basket:`${SH(22)}<path d="M16 32 Q32 0 48 32" stroke="#9c6534" stroke-width="4" fill="none"/><circle cx="24" cy="30" r="7" fill="url(#gRed)"/><circle cx="37" cy="29" r="7" fill="url(#gOrange)"/><circle cx="30" cy="25" r="6" fill="#8fdc5a"/>
+    <path d="M9 32 H55 L48 57 H16Z" fill="url(#gWood)"/><path d="M11 40 H53 M13 48 H51 M22 32 L24 57 M32 32 V57 M42 32 L40 57" stroke="#9c6534" stroke-width="1.5"/>`,
+  trash:`<rect x="14" y="13" width="36" height="6" rx="2" fill="url(#gMetal)"/><rect x="27" y="8" width="10" height="5" rx="2" fill="#8a99a6"/>
+    <path d="M17 20 H47 L44 57 H20Z" fill="url(#gMetal)"/><path d="M26 25 V52 M32 25 V52 M38 25 V52" stroke="#6b7884" stroke-width="2"/>`,
+  clock:`<circle cx="32" cy="32" r="25" fill="#fff" stroke="#3b2a1a" stroke-width="5"/><path d="M32 16 V32 L42 38" stroke="#3b2a1a" stroke-width="5" stroke-linecap="round" fill="none"/>`,
+  sparkle:`<path d="${starPath(32,32,28,7,4)}" fill="url(#gGold)"/>`,
+
+  // binolar
+  bakery:`${SH(26)}<rect x="10" y="28" width="44" height="29" fill="url(#gWall)"/><rect x="42" y="9" width="7" height="15" fill="#9c6534"/>
+    <circle cx="46" cy="6" r="4" fill="#fff" opacity=".8"/><circle cx="51" cy="2" r="3" fill="#fff" opacity=".6"/>
+    <path d="M4 31 L32 10 L60 31Z" fill="url(#gRoofR)"/><path d="M4 31 H60" stroke="#a33a31" stroke-width="2"/>
+    <path d="M27 57 V45 A5 5 0 0 1 37 45 V57Z" fill="url(#gWood)"/>
+    <rect x="14" y="38" width="9" height="9" fill="url(#gGlass)" stroke="#fff" stroke-width="2"/><rect x="41" y="38" width="9" height="9" fill="url(#gGlass)" stroke="#fff" stroke-width="2"/>
+    <ellipse cx="32" cy="24" rx="9" ry="6" fill="#fff7e6" stroke="#9c6534" stroke-width="1.5"/>${use("bread",25,17,14)}`,
+  feedmill:`${SH(18)}<path d="M21 57 L26 22 H38 L43 57Z" fill="url(#gWall)" stroke="#c9a878" stroke-width="1.5"/><path d="M28 57 V48 A4 4 0 0 1 36 48 V57Z" fill="url(#gWood)"/>
+    <rect x="29.5" y="32" width="5" height="6" fill="url(#gGlass)"/><path d="M23 23 Q32 11 41 23Z" fill="url(#gRoofR)"/>
+    <g transform="translate(32 21)"><g>${[45,135,225,315].map(a=>`<g transform="rotate(${a})"><rect x="-1" y="-22" width="2" height="21" fill="#9c6534"/><rect x="1" y="-21" width="6" height="16" fill="#fff7e6" stroke="#9c6534"/></g>`).join("")}
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/></g><circle r="3" fill="#6b4326"/></g>`,
+  cowshed:`${SH(26)}<path d="M8 30 L32 13 L56 30 V57 H8Z" fill="url(#gRoofR)"/><path d="M3 32 L32 6 L61 32 L57 36 L32 14 L7 36Z" fill="#6b4326"/>
+    <rect x="19" y="34" width="26" height="23" fill="#4a2a1a"/><path d="M19 34 h26 v23 h-26Z" fill="none" stroke="#fff" stroke-width="2"/>
+    ${cowHead(32,48,1.05)}<rect x="27.5" y="20" width="9" height="7" fill="#fff3dc" stroke="#fff" stroke-width="1.5"/>`,
+  coop:`${SH(26)}<rect x="12" y="30" width="34" height="23" fill="url(#gWood)"/><path d="M12 36 H46 M12 42 H46 M12 48 H46" stroke="#9c6534" stroke-width="1"/>
+    <path d="M6 32 L29 14 L52 32Z" fill="url(#gRoofR)"/><circle cx="29" cy="42" r="6" fill="#3b2a1a"/><path d="M23 50 L35 50" stroke="#6b4326" stroke-width="2"/>
+    <rect x="14" y="53" width="3" height="5" fill="#6b4326"/><rect x="41" y="53" width="3" height="5" fill="#6b4326"/>${hen(49,48,.9)}`,
+  dairy:`${SH(27)}<rect x="45" y="12" width="13" height="45" rx="6.5" fill="url(#gMetal)"/><path d="M45 22 H58 M45 34 H58 M45 46 H58" stroke="#6b7884"/>
+    <rect x="6" y="28" width="40" height="29" fill="url(#gWall)"/><path d="M3 30 L26 15 L49 30Z" fill="url(#gRoofB)"/>
+    ${[10,21,32].map(x=>`<rect x="${x}" y="35" width="7" height="7" fill="url(#gGlass)" stroke="#fff" stroke-width="1.5"/>`).join("")}
+    <rect x="19" y="46" width="12" height="11" fill="url(#gBlue)"/>${use("milk",16,14,16)}`,
+  juicer:stall("#f2a516","#c97808",`${use("juice",11,26,17)}${use("juice",36,26,17)}${use("ketchup",24,25,17)}`),
+  textile:`${SH(27)}<rect x="47" y="8" width="7" height="22" fill="#a33a31"/><circle cx="51" cy="5" r="4" fill="#fff" opacity=".8"/>
+    <rect x="6" y="30" width="52" height="27" fill="url(#gWall)"/><path d="M6 30 V19 L19 30 V19 L32 30 V19 L45 30 V19 L58 30Z" fill="url(#gRoofB)"/>
+    ${[11,24,37].map(x=>`<rect x="${x}" y="36" width="8" height="8" fill="url(#gGlass)" stroke="#fff" stroke-width="1.5"/>`).join("")}
+    <rect x="48" y="40" width="8" height="17" fill="url(#gWood)"/>${use("shirt",14,44,13)}${use("cloth",30,44,13)}`,
+};
+document.getElementById("sprites").innerHTML = `<defs>${DEFS}</defs>` +
+  Object.entries(SPR).map(([k,v])=>`<symbol id="i-${k}" viewBox="0 0 64 64" overflow="visible">${v}</symbol>`).join("");
+const ic=(k,s=24)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 64 64"><use href="#i-${k}"/></svg>`;
+
 /* ================= O'YIN MA'LUMOTLARI ================= */
 const ITEMS = {
-  wheat:{n:"Bug'doy",e:"🌾",p:2},  corn:{n:"Makkajo'xori",e:"🌽",p:4}, carrot:{n:"Sabzi",e:"🥕",p:6},
-  tomato:{n:"Pomidor",e:"🍅",p:8}, straw:{n:"Qulupnay",e:"🍓",p:12}, cotton:{n:"Paxta",e:"☁️",p:14},
-  bread:{n:"Non",e:"🍞",p:12}, pie:{n:"Pirog",e:"🥧",p:40}, feed:{n:"Yem",e:"🥣",p:8},
-  milk:{n:"Sut",e:"🥛",p:20}, egg:{n:"Tuxum",e:"🥚",p:16}, cheese:{n:"Pishloq",e:"🧀",p:50},
-  juice:{n:"Sharbat",e:"🧃",p:30}, ketchup:{n:"Ketchup",e:"🥫",p:42}, cloth:{n:"Mato",e:"🧵",p:45},
-  shirt:{n:"Ko'ylak",e:"👕",p:90},
+  wheat:{n:"Bug'doy",p:2},  corn:{n:"Makkajo'xori",p:4}, carrot:{n:"Sabzi",p:6},
+  tomato:{n:"Pomidor",p:8}, straw:{n:"Qulupnay",p:12}, cotton:{n:"Paxta",p:14},
+  bread:{n:"Non",p:12}, pie:{n:"Pirog",p:40}, feed:{n:"Yem",p:8},
+  milk:{n:"Sut",p:20}, egg:{n:"Tuxum",p:16}, cheese:{n:"Pishloq",p:50},
+  juice:{n:"Sharbat",p:30}, ketchup:{n:"Ketchup",p:42}, cloth:{n:"Mato",p:45},
+  shirt:{n:"Ko'ylak",p:90},
 };
 // ekinlar: vaqt (soniya), urug' narxi, ochiladigan daraja
 const CROPS = {
@@ -145,15 +328,15 @@ const CROPS = {
 };
 // binolar va retseptlar
 const BUILDINGS = {
-  bakery:{n:"Novvoyxona",e:"🥖",cost:30,lvl:1,recipes:[
+  bakery:{n:"Novvoyxona",cost:30,lvl:1,recipes:[
     {out:"bread",in:{wheat:3},t:30,xp:3},{out:"pie",in:{wheat:2,straw:2,egg:1},t:120,xp:8}]},
-  feedmill:{n:"Yem zavodi",e:"⚙️",cost:60,lvl:2,recipes:[{out:"feed",in:{wheat:2,corn:1},t:25,xp:2}]},
-  cowshed:{n:"Molxona",e:"🐄",cost:120,lvl:3,recipes:[{out:"milk",in:{feed:1},t:60,xp:4}]},
-  coop:{n:"Tovuqxona",e:"🐔",cost:90,lvl:4,recipes:[{out:"egg",in:{feed:1},t:40,xp:3}]},
-  dairy:{n:"Sut zavodi",e:"🏭",cost:250,lvl:6,recipes:[{out:"cheese",in:{milk:2},t:120,xp:7}]},
-  juicer:{n:"Sharbat sexi",e:"🍹",cost:300,lvl:6,recipes:[
+  feedmill:{n:"Yem tegirmoni",cost:60,lvl:2,recipes:[{out:"feed",in:{wheat:2,corn:1},t:25,xp:2}]},
+  cowshed:{n:"Molxona",cost:120,lvl:3,recipes:[{out:"milk",in:{feed:1},t:60,xp:4}]},
+  coop:{n:"Tovuqxona",cost:90,lvl:4,recipes:[{out:"egg",in:{feed:1},t:40,xp:3}]},
+  dairy:{n:"Sut zavodi",cost:250,lvl:6,recipes:[{out:"cheese",in:{milk:2},t:120,xp:7}]},
+  juicer:{n:"Sharbat sexi",cost:300,lvl:6,recipes:[
     {out:"juice",in:{carrot:3},t:90,xp:5},{out:"ketchup",in:{tomato:3},t:110,xp:6}]},
-  textile:{n:"To'qimachilik",e:"🧶",cost:450,lvl:9,recipes:[
+  textile:{n:"To'qimachilik",cost:450,lvl:9,recipes:[
     {out:"cloth",in:{cotton:2},t:120,xp:6},{out:"shirt",in:{cloth:2},t:180,xp:10}]},
 };
 const QUEUE_MAX = 3, START_PLOTS = 8, MAX_PLOTS = 24, ORDER_SLOTS = 4;
@@ -177,8 +360,8 @@ const cnt = k => S.inv[k]||0;
 const used = () => Object.values(S.inv).reduce((a,b)=>a+b,0);
 function add(k,n){ S.inv[k]=cnt(k)+n; if(S.inv[k]<=0) delete S.inv[k]; }
 function has(req){ return Object.entries(req).every(([k,n])=>cnt(k)>=n) }
-function fmt(s){ s=Math.max(0,Math.ceil(s)); if(s<60) return s+"s"; const m=Math.floor(s/60); return m+"d "+(s%60?s%60+"s":"") }
-function unlocked(){ // daraja bo'yicha ochiq mahsulotlar
+function fmt(s){ s=Math.max(0,Math.ceil(s)); if(s<60) return s+"s"; const m=Math.floor(s/60); return m+"d"+(s%60?" "+s%60+"s":"") }
+function unlocked(){
   const set=new Set();
   for(const [k,c] of Object.entries(CROPS)) if(c.lvl<=S.lvl) set.add(k);
   for(const [id,b] of Object.entries(BUILDINGS)) if(S.builds[id]) b.recipes.forEach(r=>set.add(r.out));
@@ -187,21 +370,22 @@ function unlocked(){ // daraja bo'yicha ochiq mahsulotlar
 
 /* ================= HARAKATLAR ================= */
 function gainXP(n,el){
-  S.xp+=n; float("+"+n+" ⭐",el,"#c99a10");
+  if(el) float("+"+n+" "+ic("star",20),el,"#a87400");
+  S.xp+=n;
   while(S.xp>=xpNeed(S.lvl)){ S.xp-=xpNeed(S.lvl); S.lvl++; S.coins+=20*S.lvl;
-    toast("🎉 "+S.lvl+"-daraja! +"+(20*S.lvl)+" 🪙"); levelNews(); }
+    toast(ic("star",22)+" "+S.lvl+"-daraja! +"+(20*S.lvl)+" "+ic("coin",18)); levelNews(); }
 }
 function levelNews(){
-  for(const [k,c] of Object.entries(CROPS)) if(c.lvl===S.lvl) toast("Yangi ekin: "+ITEMS[k].e+" "+ITEMS[k].n);
-  for(const b of Object.values(BUILDINGS)) if(b.lvl===S.lvl) toast("Do'konda yangi bino: "+b.e+" "+b.n);
+  for(const [k,c] of Object.entries(CROPS)) if(c.lvl===S.lvl) toast("Yangi ekin: "+ic(k,24)+" "+ITEMS[k].n);
+  for(const [id,b] of Object.entries(BUILDINGS)) if(b.lvl===S.lvl) toast("Do'konda yangi bino: "+ic(id,26)+" "+b.n);
 }
 function tapPlot(i,el){
   const p=S.plots[i];
   if(!p.c) return seedMenu(i);
   const left = p.s + CROPS[p.c].t*1000 - now();
-  if(left>0) return toast(ITEMS[p.c].e+" pishishiga "+fmt(left/1000)+" qoldi");
-  if(used()+2>S.cap) return toast("🏚️ Ombor to'la! Do'kondan kengaytiring");
-  add(p.c,2); float("+2 "+ITEMS[p.c].e,el); gainXP(CROPS[p.c].xp,el);
+  if(left>0) return toast(ic(p.c,22)+" pishishiga "+fmt(left/1000)+" qoldi");
+  if(used()+2>S.cap) return toast(ic("barn",22)+" Ombor to'la! Do'kondan kengaytiring");
+  add(p.c,2); float("+2 "+ic(p.c,24),el); gainXP(CROPS[p.c].xp,el);
   p.c=null; render(); save();
 }
 function plant(i,k){
@@ -212,17 +396,15 @@ function plant(i,k){
 function plantAll(k){
   let n=0;
   S.plots.forEach((p,i)=>{ if(!p.c && S.coins>=CROPS[k].cost){S.coins-=CROPS[k].cost; S.plots[i]={c:k,s:now()}; n++} });
-  closeModal(); toast(n+" ta ekildi "+ITEMS[k].e); render(); save();
+  closeModal(); toast(n+" ta ekildi "+ic(k,22)); render(); save();
 }
 function harvestAll(){
   let n=0;
   for(const p of S.plots){
-    if(p.c && now()>=p.s+CROPS[p.c].t*1000 && used()+2<=S.cap){ add(p.c,2); gainXPsilent(CROPS[p.c].xp); p.c=null; n++; }
+    if(p.c && now()>=p.s+CROPS[p.c].t*1000 && used()+2<=S.cap){ add(p.c,2); gainXP(CROPS[p.c].xp); p.c=null; n++; }
   }
-  toast(n? n+" ta dala yig'ildi":"Pishgan ekin yo'q"); render(); save();
+  toast(n? ic("basket",22)+" "+n+" ta dala yig'ildi":"Pishgan ekin yo'q"); render(); save();
 }
-function gainXPsilent(n){ S.xp+=n; while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;S.coins+=20*S.lvl;toast("🎉 "+S.lvl+"-daraja!");levelNews();} }
-
 function produce(id,ri){
   const b=S.builds[id], r=BUILDINGS[id].recipes[ri];
   if(b.q.length>=QUEUE_MAX) return toast("Navbat to'la");
@@ -235,11 +417,10 @@ function produce(id,ri){
 function collect(id,el){
   const b=S.builds[id]; const j=b.q[0];
   if(!j||j.end>now()) return;
-  if(used()+1>S.cap) return toast("🏚️ Ombor to'la!");
+  if(used()+1>S.cap) return toast(ic("barn",22)+" Ombor to'la!");
   const r=BUILDINGS[id].recipes[j.r];
-  b.q.shift(); add(r.out,1); S.made++; float("+1 "+ITEMS[r.out].e,el); gainXP(r.xp,el); render(); save();
+  b.q.shift(); add(r.out,1); S.made++; float("+1 "+ic(r.out,24),el); gainXP(r.xp,el); render(); save();
 }
-
 function makeOrder(){
   const pool=unlocked(); const n=Math.min(pool.length, 1+Math.floor(Math.random()*Math.min(3,1+S.lvl/3)));
   const pick=[...pool].sort(()=>Math.random()-.5).slice(0,n);
@@ -247,25 +428,22 @@ function makeOrder(){
   pick.forEach(k=>{ const q=1+Math.floor(Math.random()*(ITEMS[k].p<15?5:3)); need[k]=q; val+=q*ITEMS[k].p; });
   return {need, coins:Math.round(val*1.4), xp:Math.max(2,Math.round(val/6)), wait:0};
 }
-function fillOrders(){
-  while(S.orders.length<ORDER_SLOTS) S.orders.push(makeOrder());
-}
+function fillOrders(){ while(S.orders.length<ORDER_SLOTS) S.orders.push(makeOrder()); }
 function ship(i,el){
   const o=S.orders[i];
   if(o.wait>now()) return;
   if(!has(o.need)) return toast("Mahsulot yetmaydi");
   for(const [k,n] of Object.entries(o.need)) add(k,-n);
-  S.coins+=o.coins; float("+"+o.coins+" 🪙",el,"#b07507"); gainXP(o.xp,el);
+  S.coins+=o.coins; float("+"+o.coins+" "+ic("coin",20),el,"#a87400"); gainXP(o.xp,el);
   S.orders[i]={...makeOrder(), wait:now()+8000};
-  toast("🚚 Yuk jo'natildi!"); render(); save();
+  toast(ic("truck",26)+" Yuk jo'natildi!"); render(); save();
 }
 function skipOrder(i){ S.orders[i]={...makeOrder(), wait:now()+15000}; render(); save(); }
-
 function buyBuilding(id){
   const b=BUILDINGS[id];
   if(S.coins<b.cost) return toast("Tanga yetmaydi");
   S.coins-=b.cost; S.builds[id]={q:[]}; gainXP(5);
-  toast(b.e+" "+b.n+" qurildi!"); S.tab="build"; render(); save();
+  toast(ic(id,28)+" "+b.n+" qurildi!"); S.tab="build"; render(); save();
 }
 function buyPlot(){
   const pr=plotPrice(S.plots.length);
@@ -276,31 +454,33 @@ function buyPlot(){
 function upBarn(){
   const pr=barnUpPrice(S.cap);
   if(S.coins<pr) return toast("Tanga yetmaydi");
-  S.coins-=pr; S.cap+=25; toast("Ombor: "+S.cap+" o'rin"); render(); save();
+  S.coins-=pr; S.cap+=25; toast(ic("barn",22)+" Ombor: "+S.cap+" o'rin"); render(); save();
 }
 function sell(k){ if(!cnt(k)) return; add(k,-1); S.coins+=Math.ceil(ITEMS[k].p/2); render(); save(); }
+function resetGame(){ openModal(`<h3>O'yinni qaytadan boshlaysizmi?</h3><p>Barcha jarayon o'chiriladi.</p>
+  <button class="btn red" data-act="doreset">Ha, o'chirish</button> <button class="btn blue" data-act="close">Yo'q</button>`); }
 
 /* ================= KO'RINISH ================= */
 const $=s=>document.querySelector(s);
-function toast(t){ const box=$("#toasts"); while(box.children.length>=3) box.firstChild.remove(); const d=document.createElement("div"); d.className="toast"; d.textContent=t; $("#toasts").append(d); setTimeout(()=>d.remove(),2300); }
-function float(t,el,color){
+function toast(h){ const box=$("#toasts"); while(box.children.length>=3) box.firstChild.remove();
+  const d=document.createElement("div"); d.className="toast"; d.innerHTML=h; box.append(d); setTimeout(()=>d.remove(),2300); }
+function float(h,el,color){
   if(!el||!el.getBoundingClientRect) return;
   const r=el.getBoundingClientRect(), d=document.createElement("div");
-  d.className="float"; d.textContent=t; d.style.left=(r.left+r.width/2-20)+"px"; d.style.top=(r.top)+"px";
+  d.className="float"; d.innerHTML=h; d.style.left=(r.left+r.width/2-24)+"px"; d.style.top=(r.top)+"px";
   if(color) d.style.color=color; document.body.append(d); setTimeout(()=>d.remove(),1000);
 }
 function openModal(html){ $("#modal").innerHTML=html; $("#modalbg").classList.add("show"); }
 function closeModal(){ $("#modalbg").classList.remove("show"); }
-$("#modalbg").onclick=e=>{ if(e.target.id==="modalbg") closeModal(); };
 
 function seedMenu(i){
-  let h=`<h3>🌱 Nima ekamiz?</h3><div class="seedgrid">`;
+  let h=`<h3>Nima ekamiz?</h3><div class="seedgrid">`;
   for(const [k,c] of Object.entries(CROPS)){
     const lock=c.lvl>S.lvl;
-    h+=`<div class="seed ${lock||S.coins<c.cost?'no':''}" ${lock?'':`onclick="plant(${i},'${k}')"`}>
-        <div>${lock?'🔒':ITEMS[k].e}</div><b>${ITEMS[k].n}</b><br>
-        ${lock?c.lvl+'-daraja':`⏱ ${fmt(c.t)} · ${c.cost?c.cost+' 🪙':'bepul'}`}
-        ${lock?'':`<br><button class="btn blue" style="margin-top:5px;padding:4px 8px;font-size:11px" onclick="event.stopPropagation();plantAll('${k}')">Hammasiga</button>`}
+    h+=`<div class="seed ${lock||S.coins<c.cost?'no':''}" ${lock?'':`data-act="plant" data-i="${i}" data-k="${k}"`}>
+        ${ic(lock?"lock":k,46)}<br><b>${ITEMS[k].n}</b><br>
+        ${lock?c.lvl+'-daraja':`${ic("clock",12)} ${fmt(c.t)} · ${c.cost?c.cost+' '+ic("coin",13):'bepul'}`}
+        ${lock?'':`<br><button class="btn blue" style="margin-top:5px;padding:2px 8px;font-size:12px;min-height:30px" data-act="plantall" data-k="${k}">Hammasiga</button>`}
       </div>`;
   }
   openModal(h+`</div>`);
@@ -308,84 +488,79 @@ function seedMenu(i){
 
 function renderField(){
   const t=now();
-  let h=`<div class="row" style="justify-content:space-between"><div class="section-h">🌱 Dalalar</div>
-         <button class="btn gold" onclick="harvestAll()">🧺 Hammasini yig'ish</button></div><div class="field">`;
+  let h=`<div class="row" style="justify-content:space-between"><div class="section-h">${ic("sprout2",28)} Dalalar</div>
+         <button class="btn gold" data-act="harvestall">${ic("basket",24)} Hammasini yig'ish</button></div><div class="field">`;
   S.plots.forEach((p,i)=>{
-    if(!p.c){ h+=`<div class="plot" data-plot="${i}"><span style="font-size:18px;opacity:.6">＋</span></div>`; return; }
+    if(!p.c){ h+=`<div class="plot" data-plot="${i}"><span class="plus">+</span></div>`; return; }
     const T=CROPS[p.c].t*1000, el=t-p.s, done=el>=T, pct=Math.min(100,el/T*100);
-    h+=`<div class="plot" data-plot="${i}">${done?`<span class="ready">${ITEMS[p.c].e}</span>`:
-        `<span class="sprout">${pct<50?'🌱':'🌿'}</span><span class="tt">${fmt((T-el)/1000)}</span><div class="t"><i style="width:${pct}%"></i></div>`}</div>`;
+    h+=`<div class="plot" data-plot="${i}">${done?`<span class="ready">${ic(p.c,52)}</span>`:
+        `${ic(pct<50?"sprout1":"sprout2",pct<50?36:46)}<span class="tt">${fmt((T-el)/1000)}</span><div class="t"><i style="width:${pct}%"></i></div>`}</div>`;
   });
   if(S.plots.length<MAX_PLOTS)
-    h+=`<div class="plot locked" onclick="buyPlot()">Yangi dala<br>${plotPrice(S.plots.length)} 🪙</div>`;
-  h+=`</div><p class="muted" style="color:#fff">Bo'sh dalani bosing — ekin tanlang. Pishgan ekinni bosib yig'ing (har biri ×2).</p>`;
+    h+=`<div class="plot locked" data-act="buyplot">Yangi dala<br>${plotPrice(S.plots.length)} ${ic("coin",15)}</div>`;
+  h+=`</div><p class="muted" style="color:#fff;text-shadow:0 1px 0 #3f7a2b">Bo'sh dalani bosing — ekin tanlang. Pishgan ekinni bosib yig'ing (har biri ×2).</p>`;
   return h;
 }
-
 function renderBuild(){
   const ids=Object.keys(S.builds);
-  if(!ids.length) return `<div class="section-h">🏭 Binolar</div><div class="card">Hali bino yo'q. <b>Do'kon</b>dan Novvoyxona quring!</div>`;
-  let h=`<div class="section-h">🏭 Binolar</div>`;
+  let h=`<div class="section-h">${ic("bakery",30)} Binolar</div>`;
+  if(!ids.length) return h+`<div class="card row"><div class="big">${ic("stall",56)}</div><div>Hali bino yo'q. <b>Do'kon</b>dan Novvoyxona quring!</div></div>`;
   const t=now();
   for(const id of ids){
     const B=BUILDINGS[id], b=S.builds[id];
-    h+=`<div class="card"><div class="row"><div class="big">${B.e}</div><div class="grow"><b>${B.n}</b>
+    h+=`<div class="card"><div class="row"><div class="big">${ic(id,64)}</div><div class="grow"><b style="font-size:17px">${B.n}</b>
         <div class="queue">`;
     for(let s=0;s<QUEUE_MAX;s++){
       const j=b.q[s];
       if(!j){ h+=`<div class="slot"></div>`; continue; }
       const r=B.recipes[j.r], done=j.end<=t;
-      h+= done && s===0 ? `<div class="slot done" onclick="collect('${id}',this)">${ITEMS[r.out].e}<small>Olish</small></div>`
-          : `<div class="slot">${ITEMS[r.out].e}<small>${done?'✓':fmt((j.end-t)/1000)}</small></div>`;
+      h+= done && s===0 ? `<div class="slot done" data-act="collect" data-id="${id}">${ic(r.out,34)}<small>Olish</small></div>`
+          : `<div class="slot">${ic(r.out,30)}<small>${done?'✓':fmt((j.end-t)/1000)}</small></div>`;
     }
     h+=`</div></div></div><div class="recipes">`;
     B.recipes.forEach((r,ri)=>{
-      const ok=has(r.in);
-      h+=`<div class="recipe ${ok?'':'no'}" onclick="produce('${id}',${ri})">${ITEMS[r.out].e} <b>${ITEMS[r.out].n}</b> ←
-          ${Object.entries(r.in).map(([k,n])=>`${ITEMS[k].e}${cnt(k)}/${n}`).join(' ')} · ⏱${fmt(r.t)}</div>`;
+      h+=`<div class="recipe ${has(r.in)?'':'no'}" data-act="produce" data-id="${id}" data-r="${ri}">${ic(r.out,26)} <b>${ITEMS[r.out].n}</b> ←
+          ${Object.entries(r.in).map(([k,n])=>`${ic(k,18)}${cnt(k)}/${n}`).join(' ')} · ${ic("clock",12)}${fmt(r.t)}</div>`;
     });
     h+=`</div></div>`;
   }
   return h;
 }
-
 function renderOrders(){
   fillOrders();
-  let h=`<div class="section-h">🚚 Buyurtmalar</div>`;
+  let h=`<div class="section-h">${ic("truck",32)} Buyurtmalar</div>`;
   const t=now();
   S.orders.forEach((o,i)=>{
-    if(o.wait>t){ h+=`<div class="card muted">🚚 Yangi yuk mashinasi keladi: ${fmt((o.wait-t)/1000)}</div>`; return; }
+    if(o.wait>t){ h+=`<div class="card row muted">${ic("truck",36)} Yangi yuk mashinasi keladi: ${fmt((o.wait-t)/1000)}</div>`; return; }
     const ok=has(o.need);
-    h+=`<div class="card order"><div><div class="needs">`;
+    h+=`<div class="card order">${ic("truck",48)}<div><div class="needs">`;
     for(const [k,n] of Object.entries(o.need))
-      h+=`<span class="need ${cnt(k)>=n?'ok':'bad'}">${ITEMS[k].e} ${cnt(k)}/${n}</span>`;
-    h+=`</div><div class="muted" style="margin-top:6px">Mukofot: <b>${o.coins} 🪙</b> · <b>${o.xp} ⭐</b></div></div>
+      h+=`<span class="need ${cnt(k)>=n?'ok':'bad'}">${ic(k,26)} ${cnt(k)}/${n}</span>`;
+    h+=`</div><div class="muted" style="margin-top:4px;display:flex;align-items:center;gap:3px;flex-wrap:wrap">Mukofot: <b>${o.coins}</b>${ic("coin",16)} <b>${o.xp}</b>${ic("star",16)}</div></div>
         <div style="display:flex;flex-direction:column;gap:6px">
-        <button class="btn" ${ok?'':'disabled'} onclick="ship(${i},this)">Jo'natish</button>
-        <button class="btn red" onclick="skipOrder(${i})">🗑</button></div></div>`;
+        <button class="btn" ${ok?'':'disabled'} data-act="ship" data-i="${i}">Jo'natish</button>
+        <button class="btn red" data-act="skip" data-i="${i}" aria-label="Bekor qilish">${ic("trash",22)}</button></div></div>`;
   });
   return h;
 }
-
 function renderBarn(){
   const keys=Object.keys(S.inv).filter(k=>S.inv[k]>0);
-  let h=`<div class="section-h">🏚️ Ombor — ${used()}/${S.cap}</div><div class="card">`;
-  h+= keys.length? `<div class="inv">${keys.map(k=>`<div class="item" onclick="sell('${k}')"><div>${ITEMS[k].e}</div>${S.inv[k]}</div>`).join('')}</div>
+  let h=`<div class="section-h">${ic("barn",30)} Ombor — ${used()}/${S.cap}</div><div class="card">`;
+  h+= keys.length? `<div class="inv">${keys.map(k=>`<div class="item" data-act="sell" data-k="${k}">${ic(k,40)}<div>${S.inv[k]}</div></div>`).join('')}</div>
         <p class="muted">Mahsulotni bosib sotish mumkin (yarim narxda). Buyurtmalar ancha foydali!</p>` : `Ombor bo'sh.`;
-  h+=`</div><div class="card row"><div class="big">📦</div><div class="grow"><b>Omborni kengaytirish</b><div class="muted">+25 o'rin</div></div>
-      <button class="btn blue" onclick="upBarn()">${barnUpPrice(S.cap)} 🪙</button></div>
-      <div class="card muted">Yasalgan mahsulotlar: ${S.made} · <a href="#" onclick="resetGame();return false">O'yinni qaytadan boshlash</a></div>`;
+  h+=`</div><div class="card row"><div class="big">${ic("barn",52)}</div><div class="grow"><b>Omborni kengaytirish</b><div class="muted">+25 o'rin</div></div>
+      <button class="btn blue" data-act="upbarn">${barnUpPrice(S.cap)} ${ic("coin",18)}</button></div>
+      <div class="card muted">Yasalgan mahsulotlar: ${S.made} · <a href="#" data-act="reset">O'yinni qaytadan boshlash</a></div>`;
   return h;
 }
-
 function renderShop(){
-  let h=`<div class="section-h">🛒 Do'kon</div>`;
+  let h=`<div class="section-h">${ic("stall",32)} Do'kon</div>`;
   for(const [id,B] of Object.entries(BUILDINGS)){
     const own=S.builds[id], lock=B.lvl>S.lvl;
-    h+=`<div class="card row"><div class="big">${lock?'🔒':B.e}</div><div class="grow"><b>${B.n}</b>
-        <div class="muted">${B.recipes.map(r=>ITEMS[r.out].e+' '+ITEMS[r.out].n).join(', ')}</div></div>
-        ${own?`<span class="muted">✅ Bor</span>`: lock?`<span class="muted">${B.lvl}-daraja</span>`:
-        `<button class="btn" ${S.coins<B.cost?'disabled':''} onclick="buyBuilding('${id}')">${B.cost} 🪙</button>`}</div>`;
+    h+=`<div class="card row"><div class="big" style="${lock?'filter:grayscale(1);opacity:.6':''}">${ic(id,60)}</div><div class="grow"><b style="font-size:17px">${B.n}</b>
+        <div class="muted" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${B.recipes.map(r=>ic(r.out,20)+' '+ITEMS[r.out].n).join(' ')}</div></div>
+        ${own?`<span class="muted">Qurilgan</span>`: lock?`<span class="muted" style="display:flex;align-items:center;gap:2px">${ic("lock",18)} ${B.lvl}-daraja</span>`:
+        `<button class="btn" ${S.coins<B.cost?'disabled':''} data-act="buy" data-id="${id}">${B.cost} ${ic("coin",18)}</button>`}</div>`;
   }
   return h;
 }
@@ -394,34 +569,59 @@ let lastHTML="";
 const VIEWS={field:renderField,build:renderBuild,orders:renderOrders,barn:renderBarn,shop:renderShop};
 function render(){
   $("#coins").textContent=S.coins;
-  $("#lvl").textContent=S.lvl;
+  $("#lvlstar b").textContent=S.lvl;
   $("#xptxt").textContent=S.xp+"/"+xpNeed(S.lvl);
   $("#xpbar").style.width=(S.xp/xpNeed(S.lvl)*100)+"%";
   $("#barn").textContent=used()+"/"+S.cap;
   $("#barnpill").style.color = used()>=S.cap ? "var(--red)" : "";
+  fillOrders();
   const view=$("#view"), html=VIEWS[S.tab]();
   if(html!==lastHTML){ const sc=view.scrollTop; view.innerHTML=html; view.scrollTop=sc; lastHTML=html; }
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));
-  fillOrders();
   $("#obadge").hidden = !S.orders.some(o=>o.wait<=now() && has(o.need));
 }
 
-$("#view").addEventListener("click",e=>{
-  const p=e.target.closest("[data-plot]"); if(p) tapPlot(+p.dataset.plot,p);
-});
-$("#nav").addEventListener("click",e=>{
-  const b=e.target.closest("button"); if(!b) return;
-  S.tab=b.dataset.tab; $("#view").scrollTop=0; render(); save();
-});
-function resetGame(){ openModal(`<h3>O'yinni qaytadan boshlaysizmi?</h3><p>Barcha jarayon o'chiriladi.</p><button class="btn red" onclick="S=fresh();save();closeModal();render()">Ha, o'chirish</button> <button class="btn blue" onclick="closeModal()">Yo'q</button>`); }
+/* statik joylarga rasmlarni qo'yish */
+$("#lvlstar").innerHTML=ic("star",30)+"<b>1</b>";
+$("#coinpill").insertAdjacentHTML("afterbegin",ic("coin",26));
+$("#barnpill").insertAdjacentHTML("afterbegin",ic("barn",26));
+$("#title").insertAdjacentHTML("afterbegin",ic("sun",34));
+const NAVIC={field:"sprout2",build:"bakery",orders:"truck",barn:"barn",shop:"stall"};
+document.querySelectorAll("nav button").forEach(b=>b.insertAdjacentHTML("afterbegin",ic(NAVIC[b.dataset.tab],34)));
 
-// har soniyada yangilash (modal ochiq bo'lsa, dala qayta chizilsa ham muammo yo'q)
+/* bosishlar (bitta joyda) */
+document.addEventListener("click",e=>{
+  const nb=e.target.closest("nav button");
+  if(nb){ S.tab=nb.dataset.tab; $("#view").scrollTop=0; render(); save(); return; }
+  if(e.target.id==="modalbg") return closeModal();
+  const p=e.target.closest("[data-plot]"); if(p) return tapPlot(+p.dataset.plot,p);
+  const a=e.target.closest("[data-act]"); if(!a) return;
+  const d=a.dataset;
+  switch(d.act){
+    case "plantall": e.stopPropagation(); return plantAll(d.k);
+    case "plant": return plant(+d.i,d.k);
+    case "harvestall": return harvestAll();
+    case "buyplot": return buyPlot();
+    case "collect": return collect(d.id,a);
+    case "produce": return produce(d.id,+d.r);
+    case "ship": return ship(+d.i,a);
+    case "skip": return skipOrder(+d.i);
+    case "sell": return sell(d.k);
+    case "upbarn": return upBarn();
+    case "buy": return buyBuilding(d.id);
+    case "reset": e.preventDefault(); return resetGame();
+    case "doreset": S=fresh(); save(); closeModal(); return render();
+    case "close": return closeModal();
+  }
+});
+
+window.__g={get S(){return S},render};
 setInterval(render,1000);
 render();
 let hi=true; try{hi=!localStorage.getItem(SAVE_KEY+"-hi"); localStorage.setItem(SAVE_KEY+"-hi",1)}catch(e){}
-if(hi){
-  setTimeout(()=>toast("Xush kelibsiz! Bug'doy eking 🌾"),300);
-  setTimeout(()=>toast("Keyin Do'kondan Novvoyxona quring 🥖"),2600); }
+if(hi){ setTimeout(()=>toast("Xush kelibsiz! Bug'doy eking "+ic("wheat",22)),300);
+  setTimeout(()=>toast("Keyin Do'kondan Novvoyxona quring "+ic("bakery",24)),2600); }
+}
 </script>
 </body>
 </html>
