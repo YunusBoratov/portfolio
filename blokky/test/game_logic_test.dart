@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:blok_ustasi/game/game_logic.dart';
-import 'package:blok_ustasi/game/pieces.dart';
+import 'package:blokky/game/game_logic.dart';
+import 'package:blokky/game/pieces.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -7,18 +7,18 @@ import 'ui/game_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const BlokUstasiApp());
+  runApp(const BlokkyApp());
   // Reklama SDK'si fonda ishga tushadi, o'yin uni kutib turmaydi.
   AdManager.instance.init();
 }
 
-class BlokUstasiApp extends StatelessWidget {
-  const BlokUstasiApp({super.key});
+class BlokkyApp extends StatelessWidget {
+  const BlokkyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Blok Ustasi',
+      title: 'Blokky',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

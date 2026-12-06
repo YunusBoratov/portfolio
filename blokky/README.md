@@ -1,4 +1,4 @@
-# Blok Ustasi 🧩
+# Blokky 🧩
 
 8x8 maydonga bloklarni sudrab joylashtirib, to'lgan qator va ustunlarni tozalaydigan puzzle o'yin.
 Daromad AdMob reklamasidan keladi. **Server kerak emas**: o'yin to'liq oflayn ishlaydi.
@@ -22,7 +22,7 @@ Yevropadagi foydalanuvchilar uchun GDPR rozilik oynasi (UMP) ham qo'shilgan.
 1. [Flutter](https://docs.flutter.dev/get-started/install) va Android Studio'ni o'rnating.
 2. Platforma fayllarini yarating. Mavjud fayllar o'zgarmaydi. `uz.sizningism` o'rniga o'zingizning nomingizni yozing, chunki bu keyinchalik ilovaning Play Market ID'si bo'ladi va uni o'zgartirib bo'lmaydi:
    ```bash
-   cd blok_ustasi
+   cd blokky
    flutter create --org uz.sizningism --platforms android .
    flutter pub get
    ```

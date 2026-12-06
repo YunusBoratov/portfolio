@@ -1,5 +1,5 @@
-name: blok_ustasi
-description: "Blok Ustasi - 8x8 maydonda bloklarni joylashtirib, qatorlarni tozalaydigan puzzle o'yin."
+name: blokky
+description: "Blokky - a block puzzle game: place blocks on an 8x8 board and clear lines."
 publish_to: 'none'
 version: 1.0.0+1
 

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../ads/ad_manager.dart';
 import '../game/game_logic.dart';
 import '../game/pieces.dart';
+import '../strings.dart';
 import 'widgets.dart';
 
 class GameScreen extends StatefulWidget {
@@ -230,7 +231,7 @@ class _GameScreenState extends State<GameScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Qaytadan',
+            tooltip: S.restart,
             icon: const Icon(Icons.refresh),
             onPressed: _restart,
           ),
@@ -369,11 +370,11 @@ class _GameScreenState extends State<GameScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("Joy qolmadi!",
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+              Text(S.noSpace,
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
-              Text('Ball: ${game.score}', style: const TextStyle(fontSize: 22)),
-              Text('Rekord: $best',
+              Text('${S.score}: ${game.score}', style: const TextStyle(fontSize: 22)),
+              Text('${S.best}: $best',
                   style: const TextStyle(fontSize: 16, color: Colors.white70)),
               const SizedBox(height: 24),
               if (!game.usedRevive)
@@ -389,7 +390,7 @@ class _GameScreenState extends State<GameScreen> {
                             ),
                             onPressed: _revive,
                             icon: const Icon(Icons.play_circle_fill),
-                            label: const Text("Reklama ko'rib davom etish"),
+                            label: Text(S.watchAdToContinue),
                           ),
                         )
                       : const SizedBox.shrink(),
@@ -398,7 +399,7 @@ class _GameScreenState extends State<GameScreen> {
                 style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52)),
                 onPressed: _restart,
-                child: const Text('Qaytadan boshlash'),
+                child: Text(S.playAgain),
               ),
             ],
           ),

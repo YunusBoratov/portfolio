@@ -1,5 +1,5 @@
-import 'package:blok_ustasi/game/pieces.dart';
-import 'package:blok_ustasi/ui/widgets.dart';
+import 'package:blokky/game/pieces.dart';
+import 'package:blokky/ui/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
