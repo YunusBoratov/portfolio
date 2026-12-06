@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Oltin Dala — ferma o'yini</title>
+<style>
+  :root{
+    --sky:#bfe6ff; --grass:#7cc95a; --grass-d:#5aa63d; --soil:#8a5a35; --soil-d:#6b4326;
+    --wood:#c98b4f; --wood-d:#9c6534; --cream:#fff7e6; --ink:#3b2a1a; --gold:#ffcf3f;
+    --blue:#3a8dde; --red:#e2574c; --green:#3fae52;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Trebuchet MS",system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(var(--sky) 0 120px,var(--grass) 120px);
+    user-select:none;overflow:hidden;
+  }
+  #app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+
+  /* top bar */
+  .top{display:flex;gap:8px;align-items:center;padding:10px 10px 6px}
+  .pill{background:var(--cream);border:3px solid var(--wood-d);border-radius:999px;padding:4px 10px;
+        font-weight:bold;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 var(--wood-d);font-size:15px}
+  .lvl{flex:1;position:relative;overflow:hidden}
+  .lvl .bar{position:absolute;left:0;top:0;bottom:0;background:#9be37a;z-index:0;transition:width .4s}
+  .lvl span{position:relative;z-index:1}
+  .lvl .star{background:var(--gold);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;
+             border:2px solid #c99a10;font-size:13px;position:relative;z-index:1}
+  .title{text-align:center;font-weight:900;font-size:22px;color:#fff;letter-spacing:1px;
+         text-shadow:0 2px 0 var(--wood-d),0 0 6px rgba(0,0,0,.25);margin:2px 0 4px}
+
+  /* content */
+  main{flex:1;overflow-y:auto;padding:6px 10px 12px}
+  .section-h{font-weight:900;color:#fff;text-shadow:0 2px 0 var(--grass-d);margin:6px 2px 8px;font-size:18px}
+
+  .field{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+         background:var(--grass-d);padding:10px;border-radius:16px;border:3px solid #4a8a32}
+  .plot{aspect-ratio:1;border-radius:12px;background:
+         repeating-linear-gradient(0deg,var(--soil) 0 9px,var(--soil-d) 9px 12px);
+         border:3px solid var(--soil-d);position:relative;display:grid;place-items:center;
+         font-size:34px;cursor:pointer;transition:transform .1s}
+  .plot:active{transform:scale(.94)}
+  .plot.locked{background:#6aa84f;border:3px dashed #3f7a2b;font-size:14px;color:#fff;font-weight:bold;text-align:center}
+  .plot .sprout{font-size:22px;opacity:.9}
+  .plot .ready{animation:bob 1s infinite}
+  .plot .t{position:absolute;bottom:3px;left:4px;right:4px;height:6px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}
+  .plot .t i{display:block;height:100%;background:var(--gold)}
+  .plot .tt{position:absolute;top:2px;right:4px;font-size:10px;color:#fff;font-weight:bold;text-shadow:0 1px 1px #000}
+  @keyframes bob{50%{transform:translateY(-4px) scale(1.08)}}
+
+  .card{background:var(--cream);border:3px solid var(--wood-d);border-radius:16px;padding:10px;margin-bottom:10px;
+        box-shadow:0 4px 0 var(--wood-d)}
+  .row{display:flex;align-items:center;gap:10px}
+  .big{font-size:38px;width:52px;text-align:center}
+  .grow{flex:1}
+  .muted{opacity:.7;font-size:13px}
+  .btn{border:none;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px;color:#fff;cursor:pointer;
+       background:var(--green);box-shadow:0 3px 0 #2a7a38;font-family:inherit}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #2a7a38}
+  .btn.blue{background:var(--blue);box-shadow:0 3px 0 #23629f}
+  .btn.red{background:var(--red);box-shadow:0 3px 0 #a33a31}
+  .btn.gold{background:#f2a516;box-shadow:0 3px 0 #b07507}
+  .btn:disabled{background:#b9b0a0;box-shadow:0 3px 0 #8d8576;cursor:default}
+
+  .recipes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .recipe{border:2px solid var(--wood);border-radius:10px;padding:5px 7px;background:#fff;font-size:13px;cursor:pointer}
+  .recipe.no{opacity:.45}
+  .queue{display:flex;gap:6px;margin-top:8px;align-items:center}
+  .slot{width:44px;height:44px;border-radius:10px;border:2px dashed var(--wood);display:grid;place-items:center;font-size:24px;position:relative;background:#fff}
+  .slot.done{border:2px solid var(--green);background:#e5ffe0;cursor:pointer;animation:bob 1s infinite}
+  .slot small{position:absolute;bottom:-1px;font-size:9px;font-weight:bold}
+
+  .order{display:grid;grid-template-columns:1fr auto;gap:6px}
+  .needs{display:flex;gap:8px;flex-wrap:wrap}
+  .need{background:#fff;border:2px solid var(--wood);border-radius:10px;padding:3px 7px;font-weight:bold}
+  .need.ok{border-color:var(--green);background:#e5ffe0}
+  .need.bad{border-color:var(--red);background:#ffe9e7}
+
+  .inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+  .item{background:#fff;border:2px solid var(--wood);border-radius:10px;text-align:center;padding:4px;font-weight:bold}
+  .item div{font-size:26px}
+
+  /* bottom nav */
+  nav{display:flex;background:var(--wood);border-top:4px solid var(--wood-d);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;background:none;border:none;color:#fff;font-weight:bold;font-family:inherit;font-size:12px;
+             display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border-radius:12px;cursor:pointer;position:relative}
+  nav button b{font-size:24px}
+  nav button.on{background:var(--wood-d)}
+  nav .badge{position:absolute;top:0;right:12%;background:var(--red);border-radius:999px;font-size:11px;padding:0 6px;border:2px solid #fff}
+
+  /* modal + toasts */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--cream);width:100%;max-width:560px;border-radius:20px 20px 0 0;border:4px solid var(--wood-d);
+         border-bottom:none;padding:14px;max-height:75vh;overflow:auto;animation:up .2s}
+  @keyframes up{from{transform:translateY(60px);opacity:0}}
+  .modal h3{margin:0 0 10px}
+  .seedgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seed{background:#fff;border:3px solid var(--wood);border-radius:14px;padding:8px;text-align:center;cursor:pointer;font-size:13px}
+  .seed div{font-size:34px}
+  .seed.no{opacity:.4}
+  #toasts{position:fixed;top:70px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:20}
+  .toast{background:rgba(59,42,26,.92);color:#fff;padding:8px 14px;border-radius:12px;font-weight:bold;animation:fade 2.2s forwards}
+  @keyframes fade{0%{opacity:0;transform:translateY(-8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+  .float{position:fixed;font-weight:900;font-size:18px;pointer-events:none;z-index:30;animation:rise 1s forwards;text-shadow:0 2px 2px #fff}
+  @keyframes rise{to{transform:translateY(-50px);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="pill lvl"><div class="bar" id="xpbar"></div><div class="star" id="lvl">1</div><span id="xptxt">0/20</span></div>
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <div class="pill" id="barnpill">🏚️ <span id="barn">0/50</span></div>
+  </div>
+  <div class="title">🌻 Oltin Dala</div>
+  <main id="view"></main>
+  <nav id="nav">
+    <button data-tab="field" class="on"><b>🌱</b>Dala</button>
+    <button data-tab="build"><b>🏭</b>Binolar</button>
+    <button data-tab="orders"><b>🚚</b>Buyurtma<span class="badge" id="obadge" hidden>!</span></button>
+    <button data-tab="barn"><b>🏚️</b>Ombor</button>
+    <button data-tab="shop"><b>🛒</b>Do'kon</button>
+  </nav>
+</div>
+<div class="modal-bg" id="modalbg"><div class="modal" id="modal"></div></div>
+<div id="toasts"></div>
+
+<script>
+/* ================= O'YIN MA'LUMOTLARI ================= */
+const ITEMS = {
+  wheat:{n:"Bug'doy",e:"🌾",p:2},  corn:{n:"Makkajo'xori",e:"🌽",p:4}, carrot:{n:"Sabzi",e:"🥕",p:6},
+  tomato:{n:"Pomidor",e:"🍅",p:8}, straw:{n:"Qulupnay",e:"🍓",p:12}, cotton:{n:"Paxta",e:"☁️",p:14},
+  bread:{n:"Non",e:"🍞",p:12}, pie:{n:"Pirog",e:"🥧",p:40}, feed:{n:"Yem",e:"🥣",p:8},
+  milk:{n:"Sut",e:"🥛",p:20}, egg:{n:"Tuxum",e:"🥚",p:16}, cheese:{n:"Pishloq",e:"🧀",p:50},
+  juice:{n:"Sharbat",e:"🧃",p:30}, ketchup:{n:"Ketchup",e:"🥫",p:42}, cloth:{n:"Mato",e:"🧵",p:45},
+  shirt:{n:"Ko'ylak",e:"👕",p:90},
+};
+// ekinlar: vaqt (soniya), urug' narxi, ochiladigan daraja
+const CROPS = {
+  wheat:{t:20,cost:0,lvl:1,xp:1}, corn:{t:45,cost:2,lvl:2,xp:2}, carrot:{t:90,cost:3,lvl:3,xp:3},
+  tomato:{t:150,cost:4,lvl:5,xp:4}, straw:{t:240,cost:6,lvl:7,xp:5}, cotton:{t:300,cost:7,lvl:9,xp:6},
+};
+// binolar va retseptlar
+const BUILDINGS = {
+  bakery:{n:"Novvoyxona",e:"🥖",cost:30,lvl:1,recipes:[
+    {out:"bread",in:{wheat:3},t:30,xp:3},{out:"pie",in:{wheat:2,straw:2,egg:1},t:120,xp:8}]},
+  feedmill:{n:"Yem zavodi",e:"⚙️",cost:60,lvl:2,recipes:[{out:"feed",in:{wheat:2,corn:1},t:25,xp:2}]},
+  cowshed:{n:"Molxona",e:"🐄",cost:120,lvl:3,recipes:[{out:"milk",in:{feed:1},t:60,xp:4}]},
+  coop:{n:"Tovuqxona",e:"🐔",cost:90,lvl:4,recipes:[{out:"egg",in:{feed:1},t:40,xp:3}]},
+  dairy:{n:"Sut zavodi",e:"🏭",cost:250,lvl:6,recipes:[{out:"cheese",in:{milk:2},t:120,xp:7}]},
+  juicer:{n:"Sharbat sexi",e:"🍹",cost:300,lvl:6,recipes:[
+    {out:"juice",in:{carrot:3},t:90,xp:5},{out:"ketchup",in:{tomato:3},t:110,xp:6}]},
+  textile:{n:"To'qimachilik",e:"🧶",cost:450,lvl:9,recipes:[
+    {out:"cloth",in:{cotton:2},t:120,xp:6},{out:"shirt",in:{cloth:2},t:180,xp:10}]},
+};
+const QUEUE_MAX = 3, START_PLOTS = 8, MAX_PLOTS = 24, ORDER_SLOTS = 4;
+const xpNeed = l => 15 + (l-1)*(l+4)*3;
+const plotPrice = n => 20 + (n-START_PLOTS)*15;
+const barnUpPrice = cap => Math.round(cap*2.5);
+
+/* ================= HOLAT ================= */
+const SAVE_KEY = "oltin-dala-v1";
+let S = load() || fresh();
+function fresh(){
+  return {coins:60, xp:0, lvl:1, cap:50, inv:{wheat:6},
+          plots:Array.from({length:START_PLOTS},()=>({c:null,s:0})),
+          builds:{}, orders:[], tab:"field", made:0};
+}
+function load(){ try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){return null} }
+function save(){ localStorage.setItem(SAVE_KEY, JSON.stringify(S)) }
+
+const now = () => Date.now();
+const cnt = k => S.inv[k]||0;
+const used = () => Object.values(S.inv).reduce((a,b)=>a+b,0);
+function add(k,n){ S.inv[k]=cnt(k)+n; if(S.inv[k]<=0) delete S.inv[k]; }
+function has(req){ return Object.entries(req).every(([k,n])=>cnt(k)>=n) }
+function fmt(s){ s=Math.max(0,Math.ceil(s)); if(s<60) return s+"s"; const m=Math.floor(s/60); return m+"d "+(s%60?s%60+"s":"") }
+function unlocked(){ // daraja bo'yicha ochiq mahsulotlar
+  const set=new Set();
+  for(const [k,c] of Object.entries(CROPS)) if(c.lvl<=S.lvl) set.add(k);
+  for(const [id,b] of Object.entries(BUILDINGS)) if(S.builds[id]) b.recipes.forEach(r=>set.add(r.out));
+  return [...set];
+}
+
+/* ================= HARAKATLAR ================= */
+function gainXP(n,el){
+  S.xp+=n; float("+"+n+" ⭐",el,"#c99a10");
+  while(S.xp>=xpNeed(S.lvl)){ S.xp-=xpNeed(S.lvl); S.lvl++; S.coins+=20*S.lvl;
+    toast("🎉 "+S.lvl+"-daraja! +"+(20*S.lvl)+" 🪙"); levelNews(); }
+}
+function levelNews(){
+  for(const [k,c] of Object.entries(CROPS)) if(c.lvl===S.lvl) toast("Yangi ekin: "+ITEMS[k].e+" "+ITEMS[k].n);
+  for(const b of Object.values(BUILDINGS)) if(b.lvl===S.lvl) toast("Do'konda yangi bino: "+b.e+" "+b.n);
+}
+function tapPlot(i,el){
+  const p=S.plots[i];
+  if(!p.c) return seedMenu(i);
+  const left = p.s + CROPS[p.c].t*1000 - now();
+  if(left>0) return toast(ITEMS[p.c].e+" pishishiga "+fmt(left/1000)+" qoldi");
+  if(used()+2>S.cap) return toast("🏚️ Ombor to'la! Do'kondan kengaytiring");
+  add(p.c,2); float("+2 "+ITEMS[p.c].e,el); gainXP(CROPS[p.c].xp,el);
+  p.c=null; render(); save();
+}
+function plant(i,k){
+  const c=CROPS[k];
+  if(S.coins<c.cost) return toast("Tanga yetmaydi");
+  S.coins-=c.cost; S.plots[i]={c:k,s:now()}; closeModal(); render(); save();
+}
+function plantAll(k){
+  let n=0;
+  S.plots.forEach((p,i)=>{ if(!p.c && S.coins>=CROPS[k].cost){S.coins-=CROPS[k].cost; S.plots[i]={c:k,s:now()}; n++} });
+  closeModal(); toast(n+" ta ekildi "+ITEMS[k].e); render(); save();
+}
+function harvestAll(){
+  let n=0;
+  for(const p of S.plots){
+    if(p.c && now()>=p.s+CROPS[p.c].t*1000 && used()+2<=S.cap){ add(p.c,2); gainXPsilent(CROPS[p.c].xp); p.c=null; n++; }
+  }
+  toast(n? n+" ta dala yig'ildi":"Pishgan ekin yo'q"); render(); save();
+}
+function gainXPsilent(n){ S.xp+=n; while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;S.coins+=20*S.lvl;toast("🎉 "+S.lvl+"-daraja!");levelNews();} }
+
+function produce(id,ri){
+  const b=S.builds[id], r=BUILDINGS[id].recipes[ri];
+  if(b.q.length>=QUEUE_MAX) return toast("Navbat to'la");
+  if(!has(r.in)) return toast("Xom ashyo yetmaydi");
+  for(const [k,n] of Object.entries(r.in)) add(k,-n);
+  const last=b.q.length? b.q[b.q.length-1].end : now();
+  b.q.push({r:ri, end:Math.max(last,now())+r.t*1000});
+  render(); save();
+}
+function collect(id,el){
+  const b=S.builds[id]; const j=b.q[0];
+  if(!j||j.end>now()) return;
+  if(used()+1>S.cap) return toast("🏚️ Ombor to'la!");
+  const r=BUILDINGS[id].recipes[j.r];
+  b.q.shift(); add(r.out,1); S.made++; float("+1 "+ITEMS[r.out].e,el); gainXP(r.xp,el); render(); save();
+}
+
+function makeOrder(){
+  const pool=unlocked(); const n=Math.min(pool.length, 1+Math.floor(Math.random()*Math.min(3,1+S.lvl/3)));
+  const pick=[...pool].sort(()=>Math.random()-.5).slice(0,n);
+  const need={}; let val=0;
+  pick.forEach(k=>{ const q=1+Math.floor(Math.random()*(ITEMS[k].p<15?5:3)); need[k]=q; val+=q*ITEMS[k].p; });
+  return {need, coins:Math.round(val*1.4), xp:Math.max(2,Math.round(val/6)), wait:0};
+}
+function fillOrders(){
+  while(S.orders.length<ORDER_SLOTS) S.orders.push(makeOrder());
+}
+function ship(i,el){
+  const o=S.orders[i];
+  if(o.wait>now()) return;
+  if(!has(o.need)) return toast("Mahsulot yetmaydi");
+  for(const [k,n] of Object.entries(o.need)) add(k,-n);
+  S.coins+=o.coins; float("+"+o.coins+" 🪙",el,"#b07507"); gainXP(o.xp,el);
+  S.orders[i]={...makeOrder(), wait:now()+8000};
+  toast("🚚 Yuk jo'natildi!"); render(); save();
+}
+function skipOrder(i){ S.orders[i]={...makeOrder(), wait:now()+15000}; render(); save(); }
+
+function buyBuilding(id){
+  const b=BUILDINGS[id];
+  if(S.coins<b.cost) return toast("Tanga yetmaydi");
+  S.coins-=b.cost; S.builds[id]={q:[]}; gainXP(5);
+  toast(b.e+" "+b.n+" qurildi!"); S.tab="build"; render(); save();
+}
+function buyPlot(){
+  const pr=plotPrice(S.plots.length);
+  if(S.plots.length>=MAX_PLOTS) return;
+  if(S.coins<pr) return toast("Tanga yetmaydi");
+  S.coins-=pr; S.plots.push({c:null,s:0}); render(); save();
+}
+function upBarn(){
+  const pr=barnUpPrice(S.cap);
+  if(S.coins<pr) return toast("Tanga yetmaydi");
+  S.coins-=pr; S.cap+=25; toast("Ombor: "+S.cap+" o'rin"); render(); save();
+}
+function sell(k){ if(!cnt(k)) return; add(k,-1); S.coins+=Math.ceil(ITEMS[k].p/2); render(); save(); }
+
+/* ================= KO'RINISH ================= */
+const $=s=>document.querySelector(s);
+function toast(t){ const box=$("#toasts"); while(box.children.length>=3) box.firstChild.remove(); const d=document.createElement("div"); d.className="toast"; d.textContent=t; $("#toasts").append(d); setTimeout(()=>d.remove(),2300); }
+function float(t,el,color){
+  if(!el||!el.getBoundingClientRect) return;
+  const r=el.getBoundingClientRect(), d=document.createElement("div");
+  d.className="float"; d.textContent=t; d.style.left=(r.left+r.width/2-20)+"px"; d.style.top=(r.top)+"px";
+  if(color) d.style.color=color; document.body.append(d); setTimeout(()=>d.remove(),1000);
+}
+function openModal(html){ $("#modal").innerHTML=html; $("#modalbg").classList.add("show"); }
+function closeModal(){ $("#modalbg").classList.remove("show"); }
+$("#modalbg").onclick=e=>{ if(e.target.id==="modalbg") closeModal(); };
+
+function seedMenu(i){
+  let h=`<h3>🌱 Nima ekamiz?</h3><div class="seedgrid">`;
+  for(const [k,c] of Object.entries(CROPS)){
+    const lock=c.lvl>S.lvl;
+    h+=`<div class="seed ${lock||S.coins<c.cost?'no':''}" ${lock?'':`onclick="plant(${i},'${k}')"`}>
+        <div>${lock?'🔒':ITEMS[k].e}</div><b>${ITEMS[k].n}</b><br>
+        ${lock?c.lvl+'-daraja':`⏱ ${fmt(c.t)} · ${c.cost?c.cost+' 🪙':'bepul'}`}
+        ${lock?'':`<br><button class="btn blue" style="margin-top:5px;padding:4px 8px;font-size:11px" onclick="event.stopPropagation();plantAll('${k}')">Hammasiga</button>`}
+      </div>`;
+  }
+  openModal(h+`</div>`);
+}
+
+function renderField(){
+  const t=now();
+  let h=`<div class="row" style="justify-content:space-between"><div class="section-h">🌱 Dalalar</div>
+         <button class="btn gold" onclick="harvestAll()">🧺 Hammasini yig'ish</button></div><div class="field">`;
+  S.plots.forEach((p,i)=>{
+    if(!p.c){ h+=`<div class="plot" data-plot="${i}"><span style="font-size:18px;opacity:.6">＋</span></div>`; return; }
+    const T=CROPS[p.c].t*1000, el=t-p.s, done=el>=T, pct=Math.min(100,el/T*100);
+    h+=`<div class="plot" data-plot="${i}">${done?`<span class="ready">${ITEMS[p.c].e}</span>`:
+        `<span class="sprout">${pct<50?'🌱':'🌿'}</span><span class="tt">${fmt((T-el)/1000)}</span><div class="t"><i style="width:${pct}%"></i></div>`}</div>`;
+  });
+  if(S.plots.length<MAX_PLOTS)
+    h+=`<div class="plot locked" onclick="buyPlot()">Yangi dala<br>${plotPrice(S.plots.length)} 🪙</div>`;
+  h+=`</div><p class="muted" style="color:#fff">Bo'sh dalani bosing — ekin tanlang. Pishgan ekinni bosib yig'ing (har biri ×2).</p>`;
+  return h;
+}
+
+function renderBuild(){
+  const ids=Object.keys(S.builds);
+  if(!ids.length) return `<div class="section-h">🏭 Binolar</div><div class="card">Hali bino yo'q. <b>Do'kon</b>dan Novvoyxona quring!</div>`;
+  let h=`<div class="section-h">🏭 Binolar</div>`;
+  const t=now();
+  for(const id of ids){
+    const B=BUILDINGS[id], b=S.builds[id];
+    h+=`<div class="card"><div class="row"><div class="big">${B.e}</div><div class="grow"><b>${B.n}</b>
+        <div class="queue">`;
+    for(let s=0;s<QUEUE_MAX;s++){
+      const j=b.q[s];
+      if(!j){ h+=`<div class="slot"></div>`; continue; }
+      const r=B.recipes[j.r], done=j.end<=t;
+      h+= done && s===0 ? `<div class="slot done" onclick="collect('${id}',this)">${ITEMS[r.out].e}<small>Olish</small></div>`
+          : `<div class="slot">${ITEMS[r.out].e}<small>${done?'✓':fmt((j.end-t)/1000)}</small></div>`;
+    }
+    h+=`</div></div></div><div class="recipes">`;
+    B.recipes.forEach((r,ri)=>{
+      const ok=has(r.in);
+      h+=`<div class="recipe ${ok?'':'no'}" onclick="produce('${id}',${ri})">${ITEMS[r.out].e} <b>${ITEMS[r.out].n}</b> ←
+          ${Object.entries(r.in).map(([k,n])=>`${ITEMS[k].e}${cnt(k)}/${n}`).join(' ')} · ⏱${fmt(r.t)}</div>`;
+    });
+    h+=`</div></div>`;
+  }
+  return h;
+}
+
+function renderOrders(){
+  fillOrders();
+  let h=`<div class="section-h">🚚 Buyurtmalar</div>`;
+  const t=now();
+  S.orders.forEach((o,i)=>{
+    if(o.wait>t){ h+=`<div class="card muted">🚚 Yangi yuk mashinasi keladi: ${fmt((o.wait-t)/1000)}</div>`; return; }
+    const ok=has(o.need);
+    h+=`<div class="card order"><div><div class="needs">`;
+    for(const [k,n] of Object.entries(o.need))
+      h+=`<span class="need ${cnt(k)>=n?'ok':'bad'}">${ITEMS[k].e} ${cnt(k)}/${n}</span>`;
+    h+=`</div><div class="muted" style="margin-top:6px">Mukofot: <b>${o.coins} 🪙</b> · <b>${o.xp} ⭐</b></div></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="btn" ${ok?'':'disabled'} onclick="ship(${i},this)">Jo'natish</button>
+        <button class="btn red" onclick="skipOrder(${i})">🗑</button></div></div>`;
+  });
+  return h;
+}
+
+function renderBarn(){
+  const keys=Object.keys(S.inv).filter(k=>S.inv[k]>0);
+  let h=`<div class="section-h">🏚️ Ombor — ${used()}/${S.cap}</div><div class="card">`;
+  h+= keys.length? `<div class="inv">${keys.map(k=>`<div class="item" onclick="sell('${k}')"><div>${ITEMS[k].e}</div>${S.inv[k]}</div>`).join('')}</div>
+        <p class="muted">Mahsulotni bosib sotish mumkin (yarim narxda). Buyurtmalar ancha foydali!</p>` : `Ombor bo'sh.`;
+  h+=`</div><div class="card row"><div class="big">📦</div><div class="grow"><b>Omborni kengaytirish</b><div class="muted">+25 o'rin</div></div>
+      <button class="btn blue" onclick="upBarn()">${barnUpPrice(S.cap)} 🪙</button></div>
+      <div class="card muted">Yasalgan mahsulotlar: ${S.made} · <a href="#" onclick="resetGame();return false">O'yinni qaytadan boshlash</a></div>`;
+  return h;
+}
+
+function renderShop(){
+  let h=`<div class="section-h">🛒 Do'kon</div>`;
+  for(const [id,B] of Object.entries(BUILDINGS)){
+    const own=S.builds[id], lock=B.lvl>S.lvl;
+    h+=`<div class="card row"><div class="big">${lock?'🔒':B.e}</div><div class="grow"><b>${B.n}</b>
+        <div class="muted">${B.recipes.map(r=>ITEMS[r.out].e+' '+ITEMS[r.out].n).join(', ')}</div></div>
+        ${own?`<span class="muted">✅ Bor</span>`: lock?`<span class="muted">${B.lvl}-daraja</span>`:
+        `<button class="btn" ${S.coins<B.cost?'disabled':''} onclick="buyBuilding('${id}')">${B.cost} 🪙</button>`}</div>`;
+  }
+  return h;
+}
+
+let lastHTML="";
+const VIEWS={field:renderField,build:renderBuild,orders:renderOrders,barn:renderBarn,shop:renderShop};
+function render(){
+  $("#coins").textContent=S.coins;
+  $("#lvl").textContent=S.lvl;
+  $("#xptxt").textContent=S.xp+"/"+xpNeed(S.lvl);
+  $("#xpbar").style.width=(S.xp/xpNeed(S.lvl)*100)+"%";
+  $("#barn").textContent=used()+"/"+S.cap;
+  $("#barnpill").style.color = used()>=S.cap ? "var(--red)" : "";
+  const view=$("#view"), html=VIEWS[S.tab]();
+  if(html!==lastHTML){ const sc=view.scrollTop; view.innerHTML=html; view.scrollTop=sc; lastHTML=html; }
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));
+  fillOrders();
+  $("#obadge").hidden = !S.orders.some(o=>o.wait<=now() && has(o.need));
+}
+
+$("#view").addEventListener("click",e=>{
+  const p=e.target.closest("[data-plot]"); if(p) tapPlot(+p.dataset.plot,p);
+});
+$("#nav").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  S.tab=b.dataset.tab; $("#view").scrollTop=0; render(); save();
+});
+function resetGame(){ if(confirm("Barcha jarayon o'chiriladi. Ishonchingiz komilmi?")){ S=fresh(); save(); render(); } }
+
+// har soniyada yangilash (modal ochiq bo'lsa, dala qayta chizilsa ham muammo yo'q)
+setInterval(render,1000);
+render();
+if(!localStorage.getItem(SAVE_KEY+"-hi")){ localStorage.setItem(SAVE_KEY+"-hi",1);
+  setTimeout(()=>toast("Xush kelibsiz! Bug'doy eking 🌾"),300);
+  setTimeout(()=>toast("Keyin Do'kondan Novvoyxona quring 🥖"),2600); }
+</script>
+</body>
+</html>
