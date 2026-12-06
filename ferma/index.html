@@ -154,6 +154,42 @@
   .tog::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
   .tog.on{background:var(--green)} .tog.on::after{left:26px}
   @media (prefers-reduced-motion:reduce){.walk,.flip,.bubble.ready{animation:none}}
+
+  /* match-3 */
+  .m3hud{display:flex;align-items:center;gap:8px}
+  .moves{background:var(--blue);color:#fff;border-radius:12px;padding:2px 12px;text-align:center;line-height:1.05;box-shadow:0 3px 0 #23629f;flex:none}
+  .moves b{font-size:28px;display:block}
+  .goal{display:inline-flex;align-items:center;gap:2px;background:#fff;border:2px solid var(--wood);border-radius:10px;padding:1px 8px 1px 2px;font-weight:800}
+  .goal.done{border-color:var(--green);background:#e5ffe0}
+  .m3wrap{display:flex;justify-content:center}
+  .m3board{position:relative;width:min(100%,440px);aspect-ratio:1;border-radius:14px;overflow:hidden;touch-action:none;
+    border:4px solid var(--wood-d);box-shadow:0 4px 0 var(--wood-d);
+    background:repeating-conic-gradient(#fff7e6 0 25%,#f1dfbd 0 50%) 0 0/calc(200%/7) calc(200%/7)}
+  .tl{position:absolute;left:0;top:0;width:calc(100%/7);height:calc(100%/7);display:grid;place-items:center;
+      transition:transform .2s ease-in,opacity .2s,scale .2s;will-change:transform}
+  .tl svg{width:84%;height:84%;position:relative;z-index:1;pointer-events:none}
+  .tl.pop{opacity:0;scale:.2}
+  .tl.sel{background:#ffd76a99;border-radius:10px}
+  .tl.sp-h::before,.tl.sp-v::before,.tl.sp-b::before{content:"";position:absolute;border-radius:6px}
+  .tl.sp-h::before{inset:36% 3%;background:repeating-linear-gradient(90deg,#fff 0 4px,#e2574c 4px 8px)}
+  .tl.sp-v::before{inset:3% 36%;background:repeating-linear-gradient(0deg,#fff 0 4px,#3a8dde 4px 8px)}
+  .tl.sp-b::before{inset:2%;border-radius:50%;background:radial-gradient(#fff6b0,#ffb81caa 55%,transparent 70%);animation:pulse 1s infinite}
+  @keyframes pulse{50%{scale:1.15}}
+  .beam,.boom{position:absolute;pointer-events:none;z-index:3;animation:fadeout .4s forwards}
+  .beam{background:linear-gradient(90deg,transparent,#fff 20%,#fff 80%,transparent)}
+  .beam.v{background:linear-gradient(0deg,transparent,#fff 20%,#fff 80%,transparent)}
+  .boom{border-radius:50%;background:radial-gradient(#fff,#ffcf3fcc 45%,transparent 70%)}
+  @keyframes fadeout{to{opacity:0}}
+  .map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 10px}
+  .node{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;background:var(--cream);
+        border:4px solid var(--wood-d);box-shadow:0 3px 0 var(--wood-d);cursor:pointer;position:relative}
+  .node.cur{background:var(--gold);animation:bob 1s infinite}
+  .node.lock{opacity:.55;cursor:default}
+  .node .st{position:absolute;bottom:-9px;display:flex}
+  .hearts{display:flex;gap:2px}
+  .endstars{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:6px 0}
+  .endstars .off{filter:grayscale(1);opacity:.35}
+  nav button{font-size:11px}
 </style>
 </head>
 <body>
@@ -173,6 +209,7 @@
     <button data-tab="build">Zavodlar</button>
     <button data-tab="town">Shahar</button>
     <button data-tab="orders">Buyurtma<span class="badge" id="obadge" hidden>!</span></button>
+    <button data-tab="game">O'yin</button>
   </nav>
 </div>
 <div class="modal-bg" id="modalbg"><div class="modal" id="modal"></div></div>
@@ -382,6 +419,18 @@ const SPR = {
   speaker:`<path d="M8 24 H19 L34 11 V53 L19 40 H8Z" fill="url(#gOrange)" stroke="#3b2a1a" stroke-width="2.5" stroke-linejoin="round"/>
     <path d="M41 23 Q47 32 41 41 M48 16 Q58 32 48 48" stroke="#3b2a1a" stroke-width="4" fill="none" stroke-linecap="round"/>`,
 
+  heart:`<path d="M32 57 C10 41 3 29 9 18 C15 8 28 9 32 20 C36 9 49 8 55 18 C61 29 54 41 32 57Z" fill="url(#gRed)" stroke="#a51d14" stroke-width="2"/>${HL(20,20,6,3.5)}`,
+  crate:`<rect x="6" y="6" width="52" height="52" rx="5" fill="url(#gWood)" stroke="#6b4326" stroke-width="3"/>
+    <path d="M6 22 H58 M6 42 H58" stroke="#8a5a35" stroke-width="2"/><path d="M12 52 L52 12" stroke="#8a5a35" stroke-width="6" stroke-linecap="round"/>
+    <path d="M12 52 L52 12" stroke="#d9a066" stroke-width="2.5" stroke-linecap="round"/>
+    ${[[11,11],[53,11],[11,53],[53,53]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2" fill="#6b4326"/>`).join("")}`,
+  rainbow:`${(()=>{const C=["#e2574c","#f2a516","#ffd93f","#3fae52","#3a8dde","#9b5de5"];return C.map((c,i)=>{const a1=i/6*2*Math.PI,a2=(i+1)/6*2*Math.PI;
+      return `<path d="M32 32 L${(32+26*Math.cos(a1)).toFixed(1)} ${(32+26*Math.sin(a1)).toFixed(1)} A26 26 0 0 1 ${(32+26*Math.cos(a2)).toFixed(1)} ${(32+26*Math.sin(a2)).toFixed(1)}Z" fill="${c}"/>`}).join("")})()}
+    <circle cx="32" cy="32" r="26" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="32" cy="32" r="10" fill="#fff"/>
+    <path d="${starPath(32,32,8,3.2)}" fill="#ffcf3f"/>${HL(21,19,6,3.5)}`,
+  gem:`<path d="M14 22 L24 9 H40 L50 22 L32 57Z" fill="#8a4fd6"/><path d="M14 22 L24 9 H40 L50 22Z" fill="#c79bff"/>
+    <path d="M14 22 H50 M24 9 L28 22 L32 57 L36 22 L40 9 M28 22 L32 9 L36 22" stroke="#fff" stroke-width="1.3" opacity=".7" fill="none"/>
+    <path d="M18 24 L30 50" stroke="#fff" stroke-width="2.5" opacity=".5" stroke-linecap="round"/>`,
   // binolar
   bakery:`${SH(26)}<rect x="10" y="28" width="44" height="29" fill="url(#gWall)"/><rect x="42" y="9" width="7" height="15" fill="#9c6534"/>
     <circle cx="46" cy="6" r="4" fill="#fff" opacity=".8"/><circle cx="51" cy="2" r="3" fill="#fff" opacity=".6"/>
@@ -470,7 +519,7 @@ function fresh(){
           builds:{}, orders:[], tab:"field", made:0};
 }
 function migrate(s){
-  s.pens=s.pens||{}; s.town=s.town||{lots:LOTS_START,b:[]}; s.snd=s.snd||{m:true,f:true};
+  s.pens=s.pens||{}; s.town=s.town||{lots:LOTS_START,b:[]}; s.snd=s.snd||{m:true,f:true}; s.m3=s.m3||{lvl:1,stars:{},lives:5,lt:0};
   // eski versiyadagi Molxona va Tovuqxona endi ferma maydoniga ko'chadi
   const old={cowshed:["cow",2,"milk"],coop:["chicken",3,"egg"]};
   for(const [id,[k,n,out]] of Object.entries(old)){
@@ -546,8 +595,12 @@ const SFX={
   moo:()=>voice(150,105,.9,"sawtooth",.4,0,650),
   cluck:()=>[0,.1,.19].forEach(d=>tone(1050,T()+d,.06,"square",.06,700)),
   baa:()=>voice(430,390,.6,"sawtooth",.2,9,1600),
+  m3match:(c=1)=>{ const f=[523,587,659,698,784,880,988][Math.min(c-1,6)]; tone(f,T(),.12,"triangle",.28); tone(f*1.5,T()+.06,.16,"triangle",.2); },
+  m3special:()=>{ tone(300,T(),.35,"sawtooth",.08,1400); tone(1200,T()+.05,.3,"sine",.15,300); },
+  m3win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,T()+i*.11,.35,"triangle",.3)),
+  m3lose:()=>[392,330,262].forEach((f,i)=>tone(f,T()+i*.18,.35,"triangle",.25)),
 };
-function snd(k){ if(S.snd.f && AU.ctx) try{SFX[k]()}catch(e){} }
+function snd(k,...a){ if(S.snd.f && AU.ctx) try{SFX[k](...a)}catch(e){} }
 
 // fon musiqasi: I–vi–IV–V akkordlari, bas va pentatonik kuy har safar yangidan tuziladi
 const PROG=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]], SCALE=[60,62,64,67,69,72,74,76,79,81];
@@ -745,6 +798,256 @@ function expandTown(){
   S.coins-=pr; S.town.lots+=3; snd("build"); render(); save();
 }
 
+/* ================= MATCH-3: "HOSIL BAYRAMI" ================= */
+const M3W=7, M3H=7, M3_REGEN=15*60*1000, M3_MAXL=5;
+const M3T=["wheat","corn","carrot","tomato","straw","egg"];
+let M=null, UID=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function rng(seed){ return ()=>{ seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function levelDef(n){
+  const r=rng(n*7919+13), types=n<=3?5:6, moves=Math.min(30,20+Math.floor(n/3));
+  const order=[...Array(types).keys()].sort(()=>r()-.5), goals={};
+  const crates = n>=4 && (n%3===1 || n>=10) ? Math.min(14,4+Math.floor(n/2)) : 0;
+  if(crates){ goals.crate=crates; goals[M3T[order[0]]]=Math.min(30,10+n); }
+  else if(n%2){ goals[M3T[order[0]]]=Math.min(45,14+n*2); }
+  else { goals[M3T[order[0]]]=Math.min(30,8+n); goals[M3T[order[1]]]=Math.min(30,8+n); }
+  return {n,types,moves,goals,crates,r};
+}
+function syncLives(){
+  const m=S.m3;
+  while(m.lives<M3_MAXL && now()>=m.lt+M3_REGEN){ m.lives++; m.lt+=M3_REGEN; }
+  if(m.lives>=M3_MAXL) m.lt=now();
+}
+const cellNew=t=>({id:++UID,t,sp:null,c:false});
+const m3icon=c=>c.c?ic("crate"):c.sp==="r"?ic("rainbow"):ic(M3T[c.t]);
+const normal=c=>c&&!c.c&&c.sp!=="r";
+
+function m3start(n){
+  syncLives();
+  if(S.m3.lives<1) return err(ic("heart",22)+" Hayot qolmadi — biroz kuting");
+  if(S.m3.lives>=M3_MAXL) S.m3.lt=now();
+  S.m3.lives--; save();
+  const L=levelDef(n);
+  M={n, L, moves:L.moves, goals:{...L.goals}, total:{...L.goals}, b:[], el:{}, busy:false, over:false, sel:null, drag:null};
+  // boshlang'ich taxta: tayyor uchliklarsiz
+  for(let y=0;y<M3H;y++){ M.b.push([]); for(let x=0;x<M3W;x++){
+    let t; do{ t=Math.floor(L.r()*L.types); }while(
+      (x>=2&&M.b[y][x-1].t===t&&M.b[y][x-2].t===t)||(y>=2&&M.b[y-1][x].t===t&&M.b[y-2][x].t===t));
+    M.b[y].push(cellNew(t));
+  }}
+  let k=L.crates; while(k>0){ const x=Math.floor(L.r()*M3W), y=3+Math.floor(L.r()*(M3H-3)); if(!M.b[y][x].c){ M.b[y][x].c=true; M.b[y][x].t=-2; k--; } }
+  if(!hasMoves()) reshuffle(true);
+  closeModal(); snd("tap");
+  const view=$("#view"); lastHTML="";
+  view.innerHTML=`<div class="card m3hud"><button class="btn red" data-act="m3quit" aria-label="Chiqish">✕</button>
+      <div class="grow"><b style="font-size:17px">${n}-daraja</b><div class="needs" id="m3goals"></div></div>
+      <div class="moves"><small>Yurish</small><b id="m3moves"></b></div></div>
+    <div class="m3wrap"><div class="m3board" id="m3board"></div></div>
+    <p class="muted" style="color:#fff;text-shadow:0 1px 0 #3f7a2b;text-align:center">Qo'shni ikkita donani surib almashtiring. 4 ta — chiziq, L/T — bomba, 5 ta — kamalak!</p>`;
+  view.scrollTop=0;
+  M.board=$("#m3board");
+  for(let y=0;y<M3H;y++) for(let x=0;x<M3W;x++) mkEl(M.b[y][x],x,y);
+  bindBoard(); hud();
+}
+function mkEl(c,x,y){
+  const d=document.createElement("div"); d.className="tl"; M.el[c.id]=d; paint(c); place(c,x,y); M.board.append(d); return d;
+}
+function paint(c){ const d=M.el[c.id]; d.className="tl"+(c.sp&&c.sp!=="r"?" sp-"+c.sp:"")+(c.c?" crate":""); d.innerHTML=m3icon(c); }
+function place(c,x,y){ M.el[c.id].style.transform=`translate(${x*100}%,${y*100}%)`; }
+function hud(){
+  if(!M) return;
+  $("#m3moves").textContent=M.moves;
+  $("#m3goals").innerHTML=Object.entries(M.goals).map(([k,v])=>`<span class="goal ${v<=0?'done':''}">${ic(k==="crate"?"crate":k,26)} ${v<=0?"✓":v}</span>`).join("");
+}
+
+function findRuns(){
+  const runs=[];
+  for(let y=0;y<M3H;y++){ let x=0; while(x<M3W){ const c=M.b[y][x]; let e=x+1;
+    if(normal(c)) while(e<M3W && normal(M.b[y][e]) && M.b[y][e].t===c.t) e++;
+    if(normal(c)&&e-x>=3) runs.push({dir:"h",cells:Array.from({length:e-x},(_,i)=>[x+i,y])}); x=e; } }
+  for(let x=0;x<M3W;x++){ let y=0; while(y<M3H){ const c=M.b[y][x]; let e=y+1;
+    if(normal(c)) while(e<M3H && normal(M.b[e][x]) && M.b[e][x].t===c.t) e++;
+    if(normal(c)&&e-y>=3) runs.push({dir:"v",cells:Array.from({length:e-y},(_,i)=>[x,y+i])}); y=e; } }
+  return runs;
+}
+function hasMoves(){
+  for(let y=0;y<M3H;y++) for(let x=0;x<M3W;x++) for(const [dx,dy] of [[1,0],[0,1]]){
+    const x2=x+dx, y2=y+dy; if(x2>=M3W||y2>=M3H) continue;
+    const a=M.b[y][x], b=M.b[y2][x2]; if(a.c||b.c) continue;
+    if(a.sp==="r"||b.sp==="r"||(a.sp&&b.sp)) return true;
+    M.b[y][x]=b; M.b[y2][x2]=a; const ok=findRuns().length>0; M.b[y][x]=a; M.b[y2][x2]=b;
+    if(ok) return true;
+  }
+  return false;
+}
+function reshuffle(silent){
+  const cells=[]; M.b.forEach(r=>r.forEach(c=>{ if(normal(c)&&!c.sp) cells.push(c); }));
+  let tries=0;
+  do{ const ts=cells.map(c=>c.t).sort(()=>Math.random()-.5); cells.forEach((c,i)=>c.t=ts[i]); tries++; }
+  while((findRuns().length||!hasMoves()) && tries<200);
+  if(tries>=200) cells.forEach(c=>c.t=Math.floor(Math.random()*M.L.types));
+  if(!silent){ cells.forEach(paint); toast("Donalar aralashtirildi"); }
+}
+function fx(cls,x,y){
+  const d=document.createElement("div"); d.className=cls;
+  if(cls==="beam") Object.assign(d.style,{left:0,right:0,top:y*100/M3H+"%",height:100/M3H+"%"});
+  else if(cls==="beam v") Object.assign(d.style,{top:0,bottom:0,left:x*100/M3W+"%",width:100/M3W+"%"});
+  else Object.assign(d.style,{left:(x-1)*100/M3W+"%",top:(y-1)*100/M3H+"%",width:300/M3W+"%",height:300/M3H+"%"});
+  M.board.append(d); setTimeout(()=>d.remove(),450);
+}
+// to'plamdagi kataklarni tozalash (maxsus donalar zanjir bo'lib portlaydi)
+async function clearCells(set, make=[]){
+  const queue=[...set], seen=new Set(set); let special=false;
+  const addK=(x,y)=>{ if(x<0||y<0||x>=M3W||y>=M3H) return; const k=x+","+y; if(!seen.has(k)){ seen.add(k); queue.push(k); } };
+  while(queue.length){
+    const k=queue.shift(), [x,y]=k.split(",").map(Number), c=M.b[y][x];
+    if(!c||!c.sp||make.some(m=>m.x===x&&m.y===y)) continue;
+    special=true;
+    if(c.sp==="h"){ fx("beam",x,y); for(let i=0;i<M3W;i++) addK(i,y); }
+    if(c.sp==="v"){ fx("beam v",x,y); for(let i=0;i<M3H;i++) addK(x,i); }
+    if(c.sp==="b"){ fx("boom",x,y); for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) addK(x+dx,y+dy); }
+    if(c.sp==="r"){ const cnts={}; M.b.forEach(r=>r.forEach(o=>{ if(normal(o)) cnts[o.t]=(cnts[o.t]||0)+1; }));
+      const t=+Object.keys(cnts).sort((a,b)=>cnts[b]-cnts[a])[0];
+      M.b.forEach((r,yy)=>r.forEach((o,xx)=>{ if(normal(o)&&o.t===t) addK(xx,yy); })); }
+  }
+  // moslik yonidagi yashiklar ham sinadi
+  for(const k of [...seen]){ const [x,y]=k.split(",").map(Number), c=M.b[y][x];
+    if(c&&!c.c) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const o=M.b[y+dy]?.[x+dx]; if(o&&o.c) seen.add((x+dx)+","+(y+dy)); } }
+  make.forEach(m=>seen.delete(m.x+","+m.y));
+  if(special) snd("m3special");
+  const gone=[];
+  for(const k of seen){ const [x,y]=k.split(",").map(Number), c=M.b[y][x]; if(!c) continue;
+    const g=c.c?"crate":M3T[c.t]; if(M.goals[g]>0) M.goals[g]--;
+    M.el[c.id].classList.add("pop"); gone.push(c); M.b[y][x]=null; }
+  for(const m of make){ const c=M.b[m.y][m.x]; if(!c) continue; c.sp=m.sp; if(m.sp==="r") c.t=-1; paint(c); }
+  hud();
+  await sleep(210);
+  gone.forEach(c=>{ M.el[c.id].remove(); delete M.el[c.id]; });
+}
+async function gravity(){
+  for(let x=0;x<M3W;x++){
+    let w=M3H-1;
+    for(let y=M3H-1;y>=0;y--){ const c=M.b[y][x]; if(c){ if(w!==y){ M.b[w][x]=c; M.b[y][x]=null; place(c,x,w); } w--; } }
+    const empty=w+1;
+    for(let y=0;y<empty;y++){ const c=cellNew(Math.floor(Math.random()*M.L.types)); M.b[y][x]=c; const d=mkEl(c,x,y-empty); d.offsetWidth; place(c,x,y); }
+  }
+  await sleep(230);
+}
+async function cascade(swapped){
+  let combo=0;
+  for(;;){
+    const runs=findRuns(); if(!runs.length) break;
+    combo++; snd("m3match",combo);
+    const mem={}, used=new Set(), make=[];
+    runs.forEach(r=>r.cells.forEach(([x,y])=>(mem[x+","+y]=mem[x+","+y]||[]).push(r)));
+    for(const [k,rs] of Object.entries(mem)) if(rs.length>1 && !rs.some(r=>used.has(r))){
+      const [x,y]=k.split(",").map(Number); make.push({x,y,sp:"b"}); rs.forEach(r=>used.add(r)); }
+    for(const r of runs){ if(used.has(r)||r.cells.length<4) continue;
+      const at=r.cells.find(([x,y])=>swapped&&swapped.some(s=>s[0]===x&&s[1]===y)) || r.cells[Math.floor(r.cells.length/2)];
+      make.push({x:at[0],y:at[1],sp:r.cells.length>=5?"r":r.dir}); }
+    const set=new Set(); runs.forEach(r=>r.cells.forEach(([x,y])=>set.add(x+","+y)));
+    await clearCells(set,make); await gravity(); swapped=null;
+  }
+  if(!hasMoves()) reshuffle(false);
+}
+function swapCells(x1,y1,x2,y2){ const a=M.b[y1][x1], b=M.b[y2][x2]; M.b[y1][x1]=b; M.b[y2][x2]=a; place(a,x2,y2); place(b,x1,y1); }
+async function trySwap(x1,y1,x2,y2){
+  if(!M||M.busy||M.over) return;
+  const a=M.b[y1][x1], b=M.b[y2][x2]; if(!a||!b||a.c||b.c) return;
+  M.busy=true; snd("tap");
+  swapCells(x1,y1,x2,y2); await sleep(180);
+  if(a.sp==="r"||b.sp==="r"){
+    M.moves--; hud();
+    const rb=a.sp==="r"?a:b, o=rb===a?b:a, set=new Set();
+    M.b.forEach((r,y)=>r.forEach((c,x)=>{ if(c===rb||c===o||(o.sp==="r"&&!c.c)||(normal(c)&&c.t===o.t)) set.add(x+","+y); }));
+    rb.sp=null; snd("m3special"); await clearCells(set); await gravity(); await cascade(null);
+  } else if(a.sp&&b.sp){
+    M.moves--; hud(); await clearCells(new Set([x1+","+y1,x2+","+y2])); await gravity(); await cascade(null);
+  } else if(findRuns().length){
+    M.moves--; hud(); await cascade([[x1,y1],[x2,y2]]);
+  } else { swapCells(x2,y2,x1,y1); await sleep(180); }
+  if(!M) return;
+  M.busy=false; hud(); m3check();
+}
+function bindBoard(){
+  const bd=M.board;
+  const cellAt=e=>{ const r=bd.getBoundingClientRect(); const x=Math.floor((e.clientX-r.left)/r.width*M3W), y=Math.floor((e.clientY-r.top)/r.height*M3H);
+    return x>=0&&y>=0&&x<M3W&&y<M3H?{x,y}:null; };
+  const sel=p=>{ if(M.sel){ const c=M.b[M.sel.y][M.sel.x]; c&&M.el[c.id]?.classList.remove("sel"); } M.sel=p; if(p){ const c=M.b[p.y][p.x]; c&&M.el[c.id]?.classList.add("sel"); } };
+  bd.addEventListener("pointerdown",e=>{ if(!M||M.busy||M.over) return; const p=cellAt(e); if(!p) return;
+    M.drag={...p,px:e.clientX,py:e.clientY}; try{bd.setPointerCapture(e.pointerId)}catch(_){} });
+  bd.addEventListener("pointermove",e=>{ const d=M&&M.drag; if(!d) return;
+    const dx=e.clientX-d.px, dy=e.clientY-d.py, lim=bd.clientWidth/M3W*.35;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<lim) return;
+    M.drag=null; sel(null);
+    const [tx,ty]=Math.abs(dx)>Math.abs(dy)?[d.x+Math.sign(dx),d.y]:[d.x,d.y+Math.sign(dy)];
+    if(tx>=0&&ty>=0&&tx<M3W&&ty<M3H) trySwap(d.x,d.y,tx,ty); });
+  bd.addEventListener("pointerup",()=>{ const d=M&&M.drag; if(!d) return; M.drag=null;
+    if(M.sel && Math.abs(M.sel.x-d.x)+Math.abs(M.sel.y-d.y)===1){ const s=M.sel; sel(null); trySwap(s.x,s.y,d.x,d.y); }
+    else sel(M.sel&&M.sel.x===d.x&&M.sel.y===d.y?null:{x:d.x,y:d.y}); });
+}
+function m3check(){
+  if(!M||M.over) return;
+  if(Object.values(M.goals).every(v=>v<=0)) return m3win();
+  if(M.moves<=0) m3lose();
+}
+function m3win(){
+  M.over=true; snd("m3win");
+  const n=M.n, left=M.moves, stars=left>=M.L.moves*.3?3:left>=M.L.moves*.1?2:1;
+  S.m3.stars[n]=Math.max(S.m3.stars[n]||0,stars);
+  if(n===S.m3.lvl) S.m3.lvl++;
+  S.m3.lives=Math.min(M3_MAXL,S.m3.lives+1);
+  const coins=15+n*4+left*2, xp=2+Math.floor(n/2); S.coins+=coins;
+  let items="";
+  for(const [k,v] of Object.entries(M.total)){ if(k==="crate") continue;
+    const q=Math.min(Math.floor(v/4), Math.max(0,S.cap-used())); if(q>0){ add(k,q); items+=`<span class="goal">${ic(k,26)} +${q}</span>`; } }
+  gainXP(xp); save();
+  openModal(`<h3 style="text-align:center">${n}-daraja yutildi!</h3>
+    <div class="endstars">${[1,2,3].map(i=>`<span class="${i>stars?'off':''}">${ic("star",i===2?64:48)}</span>`).join("")}</div>
+    <div class="needs" style="justify-content:center;margin:8px 0"><span class="goal">${ic("coin",24)} +${coins}</span><span class="goal">${ic("star",22)} +${xp}</span>${items}</div>
+    <p class="muted" style="text-align:center">${items?"Yig'ilgan hosil omborga tushdi.":""} Qolgan yurishlar bonusga aylandi.</p>
+    <div class="row" style="justify-content:center"><button class="btn blue" data-act="m3exit">Xarita</button><button class="btn" data-act="m3play" data-n="${S.m3.lvl}">Keyingi daraja</button></div>`);
+}
+function m3lose(){
+  M.over=true; snd("m3lose");
+  const left=Object.entries(M.goals).filter(([k,v])=>v>0).map(([k,v])=>`<span class="goal">${ic(k==="crate"?"crate":k,26)} ${v}</span>`).join("");
+  openModal(`<h3 style="text-align:center">Yurishlar tugadi</h3><div class="needs" style="justify-content:center;margin:8px 0">${left}</div>
+    <p class="muted" style="text-align:center">Yana 5 ta yurish olib davom etasizmi?</p>
+    <div class="row" style="justify-content:center;flex-wrap:wrap">
+      <button class="btn gold" ${S.coins<60?'disabled':''} data-act="m3more">+5 yurish · 60 ${ic("coin",18)}</button>
+      <button class="btn blue" data-act="m3exit">Chiqish</button></div>`);
+}
+function m3more(){ if(!M||S.coins<60) return; S.coins-=60; M.moves+=5; M.over=false; snd("coin"); closeModal(); hud(); render(); save(); }
+function m3exit(){ M=null; closeModal(); lastHTML=""; render(); save(); }
+function m3quit(){ openModal(`<h3>Darajadan chiqasizmi?</h3><p>Sarflangan hayot qaytmaydi.</p>
+  <button class="btn red" data-act="m3exit">Ha, chiqish</button> <button class="btn blue" data-act="close">Davom etish</button>`); }
+function m3refill(){ if(S.m3.lives>=M3_MAXL) return; if(S.coins<100) return err("Tanga yetmaydi");
+  S.coins-=100; S.m3.lives=M3_MAXL; S.m3.lt=now(); snd("level"); render(); save(); }
+
+function renderGame(){
+  syncLives();
+  const m=S.m3, L=levelDef(m.lvl);
+  let h=`<div class="section-h">${ic("gem",30)} Hosil bayrami</div>
+    <div class="card row" style="flex-wrap:wrap"><div class="hearts">${[0,1,2,3,4].map(i=>`<span style="${i<m.lives?'':'filter:grayscale(1);opacity:.35'}">${ic("heart",30)}</span>`).join("")}</div>
+      <div class="grow muted" style="white-space:nowrap">${m.lives<M3_MAXL?"Keyingi hayot: <b>"+fmt((m.lt+M3_REGEN-now())/1000)+"</b>":"Hayotlar to'liq"}</div>
+      ${m.lives<M3_MAXL?`<button class="btn gold" style="width:100%" data-act="m3refill">Hayotni to'ldirish · 100 ${ic("coin",16)}</button>`:""}</div>
+    <div class="card"><div class="row"><div class="big">${ic("rainbow",56)}</div><div class="grow"><b style="font-size:20px">${m.lvl}-daraja</b>
+      <div class="needs" style="margin:4px 0">${Object.entries(L.goals).map(([k,v])=>`<span class="goal">${ic(k==="crate"?"crate":k,24)} ${v}</span>`).join("")}</div>
+      <div class="muted">${L.moves} ta yurish</div></div></div>
+      <button class="btn" style="width:100%;margin-top:8px;font-size:18px" ${m.lives<1?"disabled":""} data-act="m3play" data-n="${m.lvl}">O'ynash ${ic("heart",20)} 1</button></div>
+    <div class="card"><b>Xarita</b><div class="map" style="margin:10px 0 6px">`;
+  const last=Math.max(10,Math.ceil((m.lvl+3)/5)*5);
+  for(let n=1;n<=last;n++){
+    const done=m.stars[n], cur=n===m.lvl, lock=n>m.lvl;
+    h+=`<div class="node ${cur?"cur":""} ${lock?"lock":""}" ${cur?'data-dur="1000"':""} ${lock?"":`data-act="m3play" data-n="${n}"`}>
+        ${lock?ic("lock",24):n}${done?`<div class="st">${[1,2,3].map(i=>`<span style="${i>done?'filter:grayscale(1);opacity:.35':''}">${ic("star",15)}</span>`).join("")}</div>`:""}</div>`;
+  }
+  h+=`</div></div><div class="card muted">Ikkita qo'shni donani surib, bir xil 3 tasini qatorga tering. Maqsadlarni yurishlar tugashidan oldin bajaring.<br>
+    <b>4 ta</b> — chiziqli dona (butun qatorni tozalaydi), <b>L yoki T shakl</b> — bomba, <b>5 ta</b> — kamalak (bir turdagi hamma donani oladi). Yashiklar yonidagi moslik bilan sinadi.<br>
+    Mukofot: tanga, tajriba va yig'ilgan hosilning bir qismi omborga.</div>`;
+  return h;
+}
+
 /* ================= KO'RINISH ================= */
 const $=s=>document.querySelector(s);
 function toast(h){ const box=$("#toasts"); while(box.children.length>=3) box.firstChild.remove();
@@ -913,7 +1216,7 @@ function renderBarn(){
 }
 
 let lastHTML="", holdUntil=0;
-const VIEWS={field:renderField,farm:renderFarm,build:renderBuild,town:renderTown,orders:renderOrders,barn:renderBarn};
+const VIEWS={field:renderField,farm:renderFarm,build:renderBuild,town:renderTown,orders:renderOrders,barn:renderBarn,game:renderGame};
 function render(force=true){
   if(!VIEWS[S.tab]) S.tab="field";
   $("#coins").textContent=S.coins;
@@ -924,6 +1227,8 @@ function render(force=true){
   $("#barnpill").style.color = used()>=S.cap ? "var(--red)" : "";
   $("#barnpill").style.background = S.tab==="barn" ? "#ffe9b0" : "";
   fillOrders();
+  if(M && S.tab!=="game") M=null;
+  if(M){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab)); return; }
   const view=$("#view"), html=VIEWS[S.tab]();
   // barmoq ekranga tegib turganda qayta chizmaymiz — bosish yo'qolmasin
   if(html!==lastHTML && (force || now()>holdUntil)){
@@ -940,7 +1245,7 @@ $("#coinpill").insertAdjacentHTML("afterbegin",ic("coin",26));
 $("#barnpill").insertAdjacentHTML("afterbegin",ic("barn",26));
 $("#gear").innerHTML=ic("gear",26);
 $("#title").insertAdjacentHTML("afterbegin",ic("sun",34));
-const NAVIC={field:"sprout2",farm:"cow",build:"bakery",town:"house2",orders:"truck"};
+const NAVIC={field:"sprout2",farm:"cow",build:"bakery",town:"house2",orders:"truck",game:"gem"};
 document.querySelectorAll("nav button").forEach(b=>b.insertAdjacentHTML("afterbegin",ic(NAVIC[b.dataset.tab],34)));
 
 /* bosishlar (bitta joyda) */
@@ -948,7 +1253,7 @@ document.addEventListener("pointerdown",()=>{ holdUntil=now()+450; audioInit(); 
 document.addEventListener("click",e=>{
   const nb=e.target.closest("nav button");
   if(nb){ S.tab=nb.dataset.tab; snd("tap"); $("#view").scrollTop=0; render(); save(); return; }
-  if(e.target.id==="modalbg") return closeModal();
+  if(e.target.id==="modalbg") return M&&M.over? m3exit() : closeModal();
   const p=e.target.closest("[data-plot]"); if(p) return tapPlot(+p.dataset.plot,p);
   const a=e.target.closest("[data-act]"); if(!a) return;
   const d=a.dataset;
@@ -979,10 +1284,15 @@ document.addEventListener("click",e=>{
     case "reset": e.preventDefault(); return resetGame();
     case "doreset": S=migrate(fresh()); save(); closeModal(); return render();
     case "close": return closeModal();
+    case "m3play": return m3start(+d.n);
+    case "m3exit": return m3exit();
+    case "m3quit": return m3quit();
+    case "m3more": return m3more();
+    case "m3refill": return m3refill();
   }
 });
 
-window.__g={get S(){return S},render};
+window.__g={get S(){return S},render,get M(){return M},trySwap,findRuns:()=>findRuns(),clearCells,gravity};
 setInterval(()=>render(false),1000);
 render();
 let hi=true; try{hi=!localStorage.getItem(SAVE_KEY+"-hi"); localStorage.setItem(SAVE_KEY+"-hi",1)}catch(e){}

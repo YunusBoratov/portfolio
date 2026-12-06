@@ -8,4 +8,5 @@ html va css da birinchi yozgan kodlarim
 - **Zavodlar** — mahsulot yasash (non, pishloq, sharbat, ko'ylak, sviter...)
 - **Shahar** — uylar qurish, aholi va soliq, bezaklar
 - **Buyurtmalar** — yuk mashinalariga mahsulot jo'natish
+- **Hosil bayrami** — match-3 mini-o'yini: darajalar, maxsus donalar, yashiklar, hayotlar va yulduzlar
 - Ovoz effektlari va fon musiqasi (Web Audio), jarayon brauzerda saqlanadi
