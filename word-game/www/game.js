@@ -1,7 +1,8 @@
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
-  const HINT_COST = 25, WIN_REWARD = 10, BONUS_REWARD = 5;
+  const HINT_COST = 25, WIN_REWARD = 10, BONUS_REWARD = 5, AD_REWARD = 25, DAILY_PUZZLE_REWARD = 50;
+  const DAILY_BONUS = [20, 30, 40, 50, 60, 80, 100];
 
   // ---------- Saqlash ----------
   const store = {
@@ -15,12 +16,35 @@
     lang: window.LEVELS[detected] ? detected : "en",
     coins: 100,
     sound: true,
+    adsRemoved: false,
     progress: {},      // til -> daraja indeksi
-    current: null      // joriy daraja holati (topilgan so'zlar, ochilgan kataklar)
+    current: null,     // joriy daraja holati (topilgan so'zlar, ochilgan kataklar)
+    dailyBonus: { last: null, streak: 0 },
+    dailyPuzzle: {}    // til -> oxirgi yechilgan sana
   }, store.load());
+  if (!window.LEVELS[state.lang]) state.lang = "en";
 
   const t = key => (window.I18N[state.lang] || window.I18N.en)[key];
+  const levels = () => window.LEVELS[state.lang];
   const levelIndex = () => state.progress[state.lang] || 0;
+  const levelWords = l => (Array.isArray(l) ? l : l.w);
+  const levelExtra = l => (Array.isArray(l) ? [] : l.b || []);
+
+  function dateKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dateKey(d); };
+  function hash(str) {
+    let h = 2166136261;
+    for (const ch of str) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+    return h >>> 0;
+  }
+  // Kun so'zi: o'rtacha va qiyin darajalardan sanaga bog'liq tanlov
+  function dailyIndex() {
+    const n = levels().length, from = Math.floor(n * 0.3);
+    return from + (hash(dateKey() + state.lang) % (n - from));
+  }
 
   // ---------- Ovoz ----------
   let audio;
@@ -41,7 +65,8 @@
     tick: n => beep(440 + n * 60, 0.08, "triangle"),
     good: () => { beep(660, 0.12); beep(880, 0.18, "sine", 0.1); },
     bad: () => beep(160, 0.25, "sawtooth"),
-    win: () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.25, "sine", i * 0.12))
+    win: () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.25, "sine", i * 0.12)),
+    coin: () => [988, 1319].forEach((f, i) => beep(f, 0.15, "square", i * 0.08))
   };
   const vibrate = ms => navigator.vibrate && navigator.vibrate(ms);
 
@@ -52,12 +77,18 @@
   function updateCoins() {
     document.querySelectorAll(".coinCount").forEach(el => (el.textContent = state.coins));
   }
+  function addCoins(n) { state.coins += n; store.save(); updateCoins(); sfx.coin(); }
+
   function renderHome() {
     document.documentElement.lang = state.lang;
     $("playLabel").textContent = t("play");
     $("langLabel").textContent = t("language");
-    const total = window.LEVELS[state.lang].length;
-    $("playLevel").textContent = levelIndex() < total ? `${t("level")} ${levelIndex() + 1}` : "✓";
+    $("dailyLabel").textContent = t("dailyPuzzle");
+    $("privacyLink").textContent = t("privacy");
+    const doneToday = state.dailyPuzzle[state.lang] === dateKey();
+    $("dailyState").textContent = doneToday ? "✓" : "+50 🪙";
+    $("dailyBtn").classList.toggle("done", doneToday);
+    $("playLevel").textContent = levelIndex() < levels().length ? `${t("level")} ${levelIndex() + 1}` : "✓";
     $("soundBtn").textContent = state.sound ? "🔊" : "🔇";
     updateCoins();
   }
@@ -72,32 +103,63 @@
   sel.onchange = () => { state.lang = sel.value; state.current = null; store.save(); renderHome(); };
   $("soundBtn").onclick = () => { state.sound = !state.sound; store.save(); renderHome(); };
   $("playBtn").onclick = () => {
-    if (levelIndex() >= window.LEVELS[state.lang].length) { toast(t("done"), 2500); return; }
-    show("game"); startLevel();
+    if (levelIndex() >= levels().length) { toast(t("done"), 2500); return; }
+    show("game"); startLevel("main");
   };
-  $("backBtn").onclick = () => { renderHome(); show("home"); };
+  $("dailyBtn").onclick = () => {
+    if (state.dailyPuzzle[state.lang] === dateKey()) { toast(t("dailyDone"), 2000); return; }
+    show("game"); startLevel("daily");
+  };
+  $("privacyLink").onclick = e => {
+    if (window.Ads.available) { e.preventDefault(); window.Ads.privacyOptions(); }
+  };
+  $("backBtn").onclick = goHome;
+  function goHome() { $("winModal").classList.remove("show"); renderHome(); show("home"); }
+
+  // ---------- Kunlik bonus ----------
+  function checkDailyBonus() {
+    const today = dateKey(), b = state.dailyBonus;
+    if (b.last === today) return;
+    const streak = b.last === yesterdayKey() ? b.streak + 1 : 1;
+    const day = (streak - 1) % DAILY_BONUS.length;
+    $("bonusTitle").textContent = t("dailyBonus");
+    $("bonusDays").innerHTML = DAILY_BONUS.map((c, i) =>
+      `<div class="bday${i < day ? " past" : ""}${i === day ? " today" : ""}"><small>${t("day")} ${i + 1}</small><b>${c}</b>🪙</div>`).join("");
+    $("bonusClaim").textContent = t("claim") + " +" + DAILY_BONUS[day];
+    $("bonusModal").classList.add("show");
+    $("bonusClaim").onclick = () => {
+      state.dailyBonus = { last: today, streak };
+      addCoins(DAILY_BONUS[day]);
+      $("bonusModal").classList.remove("show");
+    };
+  }
 
   // ---------- Daraja ----------
-  let level; // { words, layout, letters, found:Set, opened:Set }
-  function startLevel() {
-    const idx = levelIndex();
-    const words = window.LEVELS[state.lang][idx];
+  let level; // { mode, idx, words, layout, letters, found:Set, opened:Set, bonus:Set }
+  function startLevel(mode) {
+    const idx = mode === "daily" ? dailyIndex() : levelIndex();
+    const data = levels()[idx];
+    const words = levelWords(data);
     const layout = window.Layout.generate(words, idx + 1);
+    const key = mode === "daily" ? "daily:" + dateKey() : "main";
     let cur = state.current;
-    if (!cur || cur.lang !== state.lang || cur.idx !== idx) {
-      cur = state.current = { lang: state.lang, idx, found: [], opened: [], bonus: [] };
+    if (!cur || cur.lang !== state.lang || cur.idx !== idx || cur.key !== key) {
+      cur = state.current = { lang: state.lang, idx, key, found: [], opened: [], bonus: [] };
+      store.save();
     }
     level = {
-      words, layout,
+      mode, idx, words, layout,
+      extra: layout.bonus.concat(levelExtra(data)),
       letters: shuffle(window.Layout.wheelLetters(words)),
       found: new Set(cur.found), opened: new Set(cur.opened), bonus: new Set(cur.bonus)
     };
-    $("levelTitle").textContent = `${t("level")} ${idx + 1}`;
+    $("levelTitle").textContent = mode === "daily" ? "⭐ " + t("dailyPuzzle") : `${t("level")} ${idx + 1}`;
     $("hintBtn").setAttribute("aria-label", t("hint"));
     $("shuffleBtn").setAttribute("aria-label", t("shuffle"));
     renderGrid();
     renderWheel();
     updateCoins();
+    updateAdButton();
   }
 
   function persist() {
@@ -137,7 +199,8 @@
       d.textContent = ch;
       Object.assign(d.style, {
         left: c * size + gap / 2 + "px", top: r * size + gap / 2 + "px",
-        width: size - gap + "px", height: size - gap + "px", fontSize: size * 0.55 + "px"
+        width: size - gap + "px", height: size - gap + "px",
+        fontSize: size * (ch.length > 1 ? 0.42 : 0.55) + "px"
       });
       grid.appendChild(d);
     });
@@ -178,7 +241,7 @@
       el.textContent = ch;
       el.style.left = 50 + Math.cos(a) * radius + "%";
       el.style.top = 50 + Math.sin(a) * radius + "%";
-      el.style.fontSize = fontSize + "px";
+      el.style.fontSize = fontSize * (ch.length > 1 ? 0.8 : 1) + "px";
       el.style.width = n > 6 ? "20%" : "23%";
       wheel.appendChild(el);
       return el;
@@ -252,7 +315,7 @@
     setTimeout(() => { if (!dragging) { path = []; drawLines(); } }, kind === "good" ? 450 : 400);
   }
   function submit(word) {
-    if (word.length < 2) { path = []; drawLines(); return; }
+    if (path.length < 2) { path = []; drawLines(); return; }
     const target = level.layout.words.find(w => w.word === word);
     if (target) {
       if (level.found.has(word)) { sfx.bad(); feedback("bad", t("already")); return; }
@@ -264,39 +327,47 @@
       checkWin();
       return;
     }
-    if (level.layout.bonus.includes(word)) {
+    if (level.extra.includes(word)) {
       if (level.bonus.has(word)) { feedback("bad", t("already")); return; }
       level.bonus.add(word);
-      state.coins += BONUS_REWARD; updateCoins();
-      sfx.good(); feedback("good", t("bonus"));
+      addCoins(BONUS_REWARD);
+      feedback("good", t("bonus"));
       persist();
       return;
     }
     sfx.bad(); vibrate([30, 40, 30]);
-    feedback("bad", word.length > 2 ? t("wrong") : null);
+    feedback("bad", path.length > 2 ? t("wrong") : null);
   }
 
   function checkWin() {
     if (level.found.size < level.layout.words.length) return;
-    state.coins += WIN_REWARD;
-    state.progress[state.lang] = levelIndex() + 1;
+    let reward;
+    if (level.mode === "daily") {
+      reward = DAILY_PUZZLE_REWARD;
+      state.dailyPuzzle[state.lang] = dateKey();
+    } else {
+      reward = WIN_REWARD;
+      state.progress[state.lang] = levelIndex() + 1;
+    }
+    state.coins += reward;
     state.current = null;
     store.save();
     setTimeout(() => {
       sfx.win(); vibrate(60);
       const g = t("great");
       $("winTitle").textContent = g[Math.floor(Math.random() * g.length)];
-      $("winReward").textContent = "🪙 " + t("reward");
-      const more = levelIndex() < window.LEVELS[state.lang].length;
+      $("winReward").textContent = "🪙 " + t(level.mode === "daily" ? "dailyReward" : "reward");
+      const more = level.mode === "main" && levelIndex() < levels().length;
       $("nextBtn").textContent = more ? t("next") : "✓";
       $("winModal").classList.add("show");
       updateCoins();
     }, 700);
   }
-  $("nextBtn").onclick = () => {
+  $("nextBtn").onclick = async () => {
     $("winModal").classList.remove("show");
-    if (levelIndex() < window.LEVELS[state.lang].length) startLevel();
-    else { renderHome(); show("home"); toast(t("done"), 3000); }
+    if (level.mode === "main") await window.Ads.maybeInterstitial(levelIndex(), state.adsRemoved);
+    if (level.mode === "main" && levelIndex() < levels().length) startLevel("main");
+    else { goHome(); if (level.mode === "main") toast(t("done"), 3000); }
   };
 
   // ---------- Tugmalar ----------
@@ -305,7 +376,11 @@
     renderWheel();
   };
   $("hintBtn").onclick = () => {
-    if (state.coins < HINT_COST) { sfx.bad(); toast(t("noCoins")); return; }
+    if (state.coins < HINT_COST) {
+      sfx.bad();
+      if (window.Ads.rewardedReady) askAd(); else toast(t("noCoins"));
+      return;
+    }
     const closed = level.layout.words
       .filter(w => !level.found.has(w.word))
       .flatMap(wordCells)
@@ -319,6 +394,20 @@
     checkWin();
   };
 
+  // ---------- Reklama ko'rib tanga olish ----------
+  function updateAdButton() { $("adBtn").hidden = !window.Ads.rewardedReady; }
+  window.Ads.onChange(updateAdButton);
+  function askAd() {
+    $("adText").textContent = t("watchAd");
+    $("adModal").classList.add("show");
+  }
+  $("adBtn").onclick = askAd;
+  $("adNo").onclick = () => $("adModal").classList.remove("show");
+  $("adYes").onclick = async () => {
+    $("adModal").classList.remove("show");
+    if (await window.Ads.showRewarded()) { addCoins(AD_REWARD); toast(t("adThanks")); }
+  };
+
   let toastTimer;
   function toast(msg, ms) {
     const el = $("toast");
@@ -329,10 +418,20 @@
 
   window.addEventListener("resize", () => { if (level && $("game").classList.contains("active")) { renderGrid(); renderWheel(); } });
 
-  // Android "orqaga" tugmasi (Capacitor)
-  document.addEventListener("backbutton", () => { renderHome(); show("home"); });
+  // Android "orqaga" tugmasi: o'yindan bosh ekranga, bosh ekrandan chiqish
+  const AppPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (AppPlugin) {
+    AppPlugin.addListener("backButton", () => {
+      const modal = document.querySelector(".modal.show");
+      if (modal && modal.id !== "winModal") modal.classList.remove("show");
+      else if ($("game").classList.contains("active")) goHome();
+      else AppPlugin.exitApp();
+    });
+  }
 
   renderHome();
+  checkDailyBonus();
+  window.Ads.init();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !window.Capacitor) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }

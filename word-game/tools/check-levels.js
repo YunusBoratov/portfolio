@@ -5,7 +5,8 @@ require(path.join(__dirname, "../www/levels.js"));
 const L = require(path.join(__dirname, "../www/layout.js"));
 let bad = 0;
 for (const [lang, levels] of Object.entries(window.LEVELS)) {
-  levels.forEach((words, i) => {
+  levels.forEach((lvl, i) => {
+    const words = Array.isArray(lvl) ? lvl : lvl.w;
     const dup = words.filter((w, j) => words.indexOf(w) !== j);
     const g = L.generate(words, i + 1);
     const letters = L.wheelLetters(words);

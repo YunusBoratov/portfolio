@@ -16,6 +16,7 @@
       <h1>Word Wheel</h1>
     </div>
     <button id="playBtn" class="big-btn"><span id="playLabel">Play</span><small id="playLevel"></small></button>
+    <button id="dailyBtn" class="daily-btn">⭐ <span id="dailyLabel"></span> <small id="dailyState"></small></button>
     <div class="home-row">
       <label class="pill"><span id="langLabel">Language</span>
         <select id="langSelect"></select>
@@ -23,6 +24,7 @@
       <button id="soundBtn" class="pill" aria-label="sound">🔊</button>
     </div>
     <div class="coins home-coins">🪙 <span class="coinCount">0</span></div>
+    <a id="privacyLink" class="privacy-link" href="privacy.html">Privacy</a>
   </section>
 
   <!-- O'yin ekrani -->
@@ -30,7 +32,10 @@
     <header class="topbar">
       <button id="backBtn" class="icon-btn" aria-label="back">‹</button>
       <div id="levelTitle" class="level-title"></div>
-      <div class="coins">🪙 <span class="coinCount">0</span></div>
+      <div class="top-right">
+        <button id="adBtn" class="ad-btn" hidden>🎬 +25</button>
+        <div class="coins">🪙 <span class="coinCount">0</span></div>
+      </div>
     </header>
     <div id="gridWrap"><div id="grid"></div></div>
     <div id="preview"></div>
@@ -53,7 +58,29 @@
     </div>
   </div>
 
+  <!-- Kunlik bonus -->
+  <div id="bonusModal" class="modal">
+    <div class="modal-card">
+      <div id="bonusTitle" class="win-title small"></div>
+      <div id="bonusDays" class="bonus-days"></div>
+      <button id="bonusClaim" class="big-btn"></button>
+    </div>
+  </div>
+
+  <!-- Reklama taklifi -->
+  <div id="adModal" class="modal">
+    <div class="modal-card">
+      <div class="win-title">🎬</div>
+      <p id="adText" class="ad-text"></p>
+      <div class="modal-row">
+        <button id="adNo" class="pill dark">✕</button>
+        <button id="adYes" class="big-btn small-btn">▶ +25 🪙</button>
+      </div>
+    </div>
+  </div>
+
   <script src="i18n.js"></script>
+  <script src="ads.js"></script>
   <script src="levels.js"></script>
   <script src="layout.js"></script>
   <script src="game.js"></script>

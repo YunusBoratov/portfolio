@@ -1,6 +1,14 @@
 // Krossvord generatori: so'zlarni bir-birini kesib o'tadigan qilib panjaraga joylaydi.
 (function (root) {
-  function split(word) { return Array.from(word); }
+  // So'zni harflarga bo'ladi. "Oʻ" va "Gʻ" (oʻzbek) bitta harf hisoblanadi.
+  function split(word) {
+    const out = [];
+    for (const ch of word) {
+      if (ch === "\u02BB" && out.length) out[out.length - 1] += ch;
+      else out.push(ch);
+    }
+    return out;
+  }
 
   function seededRandom(seed) {
     let s = seed >>> 0;

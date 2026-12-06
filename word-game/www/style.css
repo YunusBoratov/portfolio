@@ -104,3 +104,31 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .win-reward { margin: 10px 0 24px; font-size: 20px; font-weight: 700; color: #b8731a; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { transform: scale(.6); } }
+
+/* Kun so'zi tugmasi */
+.daily-btn {
+  padding: 12px 24px; border-radius: 30px; font-size: 18px; font-weight: 700;
+  background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35);
+}
+.daily-btn small { margin-left: 6px; color: #ffd76a; }
+.daily-btn.done { opacity: .6; }
+.privacy-link { color: rgba(255,255,255,.6); font-size: 13px; }
+
+.top-right { display: flex; gap: 8px; align-items: center; }
+.ad-btn { padding: 6px 10px; border-radius: 16px; background: #5fd38d; font-weight: 700; font-size: 14px; }
+.ad-btn[hidden] { display: none; }
+
+/* Kunlik bonus */
+.win-title.small { font-size: 28px; margin-bottom: 16px; }
+.bonus-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 22px; }
+.bday { background: #eef2fb; border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; font-size: 14px; }
+.bday small { font-size: 11px; opacity: .7; }
+.bday b { font-size: 18px; }
+.bday.past { opacity: .4; }
+.bday.today { background: #ffcf4a; color: #5a3500; transform: scale(1.08); box-shadow: 0 3px 0 #b8731a; }
+.bday:last-child { grid-column: span 2; }
+
+.ad-text { font-size: 18px; font-weight: 600; margin: 8px 0 20px; }
+.modal-row { display: flex; gap: 12px; justify-content: center; align-items: center; }
+.pill.dark { background: #dfe5f3; color: #2d4a8a; font-weight: 700; }
+.big-btn.small-btn { min-width: 0; font-size: 20px; padding: 12px 22px; }

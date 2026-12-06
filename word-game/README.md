@@ -3,16 +3,25 @@
 Harflar g'ildiragidan barmoq bilan so'z chizib, krossvordni to'ldiradigan o'yin.
 
 ## Hozir nimalar bor
-- 5 til: English, O'zbekcha, Русский, Türkçe, Español. Telefon tiliga qarab avtomatik tanlanadi.
-- 64 ta daraja. Krossvord har bir darajada avtomatik quriladi (`www/layout.js`).
+- 9 til: English, O'zbekcha, Русский, Türkçe, Español, Deutsch, Français, Português, Bahasa Indonesia.
+  Telefon tiliga qarab avtomatik tanlanadi.
+- ~1400 daraja (har bir tilda 109–194 ta). Krossvord avtomatik quriladi (`www/layout.js`).
+- O'zbekchada `Oʻ` va `Gʻ` bitta harf hisoblanadi.
 - Tangalar: daraja uchun +10, bonus so'z uchun +5, yordam (bitta harfni ochish) 25 tanga.
-- Ovoz, tebranish, progress saqlanadi (`localStorage`).
-- Internetsiz ishlaydi.
+- Kunlik bonus (7 kunlik zanjir: 20 → 100 tanga) va "Kun so'zi" (+50 tanga).
+- AdMob: video ko'rib +25 tanga, har 3 darajada reklama (6-darajadan boshlab), GDPR roziligi.
+- Maxfiylik siyosati: `www/privacy.html`.
+- Ovoz, tebranish, progress saqlanadi, internetsiz ishlaydi.
 
-## Yangi daraja yoki til qo'shish
-1. `www/levels.js` faylida kerakli tilga so'zlar ro'yxatini qo'shing, masalan: `["SALOM", "OLAM", "MOL"]`.
-2. Yangi til uchun `www/i18n.js` faylida interfeys matnlarini tarjima qiling.
-3. Tekshiring: `npm run check`. Har bir daraja to'g'ri joylashishi kerak.
+## Darajalar qanday yasaladi
+Darajalar qo'lda yozilmaydi. Ular lug'atdan avtomatik yasaladi:
+1. `tools/words/<til>.txt` lug'atga so'z qo'shing (kichik harfda, bo'sh joy bilan ajratib).
+   Faqat keng tarqalgan, aniq so'zlarni qo'shing, chunki lug'atdagi har bir so'z o'yinda javob bo'ladi.
+2. `node tools/generate-levels.js`: `www/levels.js` qayta yaratiladi.
+3. `npm run check`: barcha darajalar tekshiriladi.
+
+Yangi til: `tools/words/<kod>.txt` lug'ati, `www/i18n.js` matnlari va
+`tools/generate-levels.js` ichidagi `NORMALIZE` qoidasi kerak.
 
 ## Brauzerda sinash
 ```
@@ -36,6 +45,19 @@ Android Studio'da: **Build → Generate Signed App Bundle (.aab)**. Kalit (keyst
 3. Kerak bo'ladiganlar: ikonka 512×512 (`www/icon.png`), banner 1024×500, kamida 2 ta skrinshot,
    tavsif (har bir til uchun alohida), maxfiylik siyosati (privacy policy) havolasi, yosh reytingi anketasi.
 4. Yangi shaxsiy akkauntlar ilovani ochiq chiqarishdan oldin kamida 12 ta testerda 14 kun yopiq test o'tkazishi shart.
+
+## Reklamani sozlash (AdMob)
+Hozir Google'ning **test** reklamalari ulangan. Chiqarishdan oldin:
+1. https://admob.google.com hisob oching va ilova qo'shing.
+2. Ikkita reklama bloki yarating: Rewarded va Interstitial.
+3. `www/ads.js` faylida `TESTING: false` qiling va ID'larni o'zingiznikiga almashtiring.
+4. `android/app/src/main/AndroidManifest.xml` faylida `APPLICATION_ID` ni o'zingiznikiga almashtiring.
+5. AdMob'da GDPR xabarini yoqing (Privacy & messaging bo'limi).
+6. `www/privacy.html` sahifasida `[YOUR-EMAIL]` o'rniga emailingizni yozing va sahifani internetga joylang
+   (masalan, GitHub Pages). Havolani Play Console'ga kiriting.
+7. Play Console'dagi "Data safety" anketasida reklama identifikatori yig'ilishini belgilang.
+
+**Diqqat:** o'z reklamangizni o'zingiz bosmang, AdMob hisobni bloklaydi.
 
 ## Pul ishlash variantlari
 - **Pullik ilova**: oddiy, lekin so'z o'yinlarida kam yuklab olinadi.
