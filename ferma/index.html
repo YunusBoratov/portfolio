@@ -119,6 +119,41 @@
          text-shadow:0 2px 0 #fff;display:flex;align-items:center;gap:2px}
   @keyframes rise{to{transform:translateY(-50px);opacity:0}}
   @media (prefers-reduced-motion:reduce){.plot .ready,.slot.done{animation:none}}
+
+  .iconbtn{width:40px;height:40px;border-radius:50%;background:var(--cream);border:3px solid var(--wood-d);box-shadow:0 3px 0 var(--wood-d);
+           display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+  button.pill{font-family:inherit;color:inherit;cursor:pointer}
+  /* ferma */
+  .pen{position:relative;margin:8px 0;border-radius:10px;min-height:96px;
+       background:radial-gradient(#8fd46a 1px,transparent 1.5px) 0 0/9px 9px,#7cc95a;
+       border:6px solid transparent;border-image:repeating-linear-gradient(90deg,#d9a066 0 10px,#9c6534 10px 13px) 6}
+  .an{position:absolute;width:66px;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+  .walk{position:relative;animation:walk ease-in-out infinite}
+  .flip{animation:flip steps(1) infinite}
+  @keyframes walk{0%,100%{transform:translateX(-12px)}50%{transform:translateX(12px)}}
+  @keyframes flip{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+  .bubble{position:absolute;top:-16px;right:-8px;background:#fff;border-radius:50%;padding:2px;border:2px solid var(--wood);
+          box-shadow:0 2px 0 var(--wood-d);display:grid;place-items:center;z-index:2}
+  .bubble.hungry{opacity:.8}
+  .bubble.ready{border-color:var(--green);animation:bob 1s infinite}
+  .an .t{width:44px;height:6px;background:rgba(0,0,0,.3);border-radius:4px;overflow:hidden}
+  .an .t i{display:block;height:100%;background:var(--gold)}
+  /* shahar */
+  .town{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:16px;overflow:hidden;border:3px solid #4a8a32;
+        background:#7cc95a}
+  .lot{aspect-ratio:1;position:relative;display:grid;place-items:center;cursor:pointer;padding-bottom:14px;
+       background:linear-gradient(transparent calc(100% - 16px),#c9c4b8 calc(100% - 16px) calc(100% - 13px),#7d838a calc(100% - 13px));}
+  .lot::after{content:"";position:absolute;left:0;right:0;bottom:6px;border-top:2px dashed #fff8;}
+  .lot.empty span{border:3px dashed #3f7a2b;border-radius:12px;width:70%;height:62%;display:grid;place-items:center;text-align:center;
+       color:#fff;font-weight:800;font-size:13px;line-height:1.2;background:#6aa84f}
+  .lot .bubble{top:2px;right:8px}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;line-height:1.2}
+  .menu-row{display:flex;align-items:center;gap:10px;padding:8px;border:2px solid var(--wood);border-radius:12px;background:#fff;margin-bottom:8px}
+  .setrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:2px solid #ead9bb}
+  .tog{width:54px;height:32px;border-radius:999px;background:#b9b0a0;border:none;position:relative;cursor:pointer;flex:none}
+  .tog::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+  .tog.on{background:var(--green)} .tog.on::after{left:26px}
+  @media (prefers-reduced-motion:reduce){.walk,.flip,.bubble.ready{animation:none}}
 </style>
 </head>
 <body>
@@ -127,16 +162,17 @@
   <div class="top">
     <div class="pill lvl"><div class="bar" id="xpbar"></div><div class="star" id="lvlstar"></div><span id="xptxt">0/20</span></div>
     <div class="pill" id="coinpill"><span id="coins">0</span></div>
-    <div class="pill" id="barnpill"><span id="barn">0/50</span></div>
+    <button class="pill" id="barnpill" data-act="tab" data-tab="barn" aria-label="Ombor"><span id="barn">0/50</span></button>
+    <button class="iconbtn" id="gear" data-act="settings" aria-label="Sozlamalar"></button>
   </div>
   <div class="title" id="title">Oltin Dala</div>
   <main id="view"></main>
   <nav id="nav">
     <button data-tab="field" class="on">Dala</button>
-    <button data-tab="build">Binolar</button>
+    <button data-tab="farm">Ferma</button>
+    <button data-tab="build">Zavodlar</button>
+    <button data-tab="town">Shahar</button>
     <button data-tab="orders">Buyurtma<span class="badge" id="obadge" hidden>!</span></button>
-    <button data-tab="barn">Ombor</button>
-    <button data-tab="shop">Do'kon</button>
   </nav>
 </div>
 <div class="modal-bg" id="modalbg"><div class="modal" id="modal"></div></div>
@@ -281,6 +317,71 @@ const SPR = {
   clock:`<circle cx="32" cy="32" r="25" fill="#fff" stroke="#3b2a1a" stroke-width="5"/><path d="M32 16 V32 L42 38" stroke="#3b2a1a" stroke-width="5" stroke-linecap="round" fill="none"/>`,
   sparkle:`<path d="${starPath(32,32,28,7,4)}" fill="url(#gGold)"/>`,
 
+  wool:`${SH(18)}<path d="M18 6 L38 42 M46 6 L26 42" stroke="#9c6534" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="6" r="3" fill="#e2574c"/><circle cx="46" cy="6" r="3" fill="#e2574c"/>
+    <circle cx="32" cy="35" r="21" fill="url(#gCream)" stroke="#d9c39a" stroke-width="1.5"/>
+    <path d="M14 28 Q32 21 50 31 M12 38 Q32 29 53 41 M16 47 Q32 39 49 51 M25 15 Q19 35 27 55 M38 15 Q44 34 38 55" stroke="#d9c39a" stroke-width="2" fill="none"/>
+    <path d="M47 50 Q57 56 53 60 Q47 62 42 60" stroke="#e0d2b6" stroke-width="2.5" fill="none"/>${HL(24,26,4,2.5)}`,
+  sweater:`${SH(18)}<path d="M20 9 L8 15 L3 50 L11 52 L16 28 V56 H48 V28 L53 52 L61 50 L56 15 L44 9 Q38 15 32 15 Q26 15 20 9Z" fill="url(#gRedL)" stroke="#8a1f17" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M21 10 Q32 20 43 10" stroke="#a33a31" stroke-width="4" fill="none"/><rect x="16" y="51" width="32" height="5" fill="#a33a31"/>
+    <path d="M3 48 L11 50 M53 50 L61 48" stroke="#a33a31" stroke-width="4"/>
+    <path d="M16 34 l4 -4 4 4 4 -4 4 4 4 -4 4 4 4 -4 4 4" stroke="#fff" stroke-width="2.2" fill="none"/>`,
+  cow:`${SH(26,58)}<path d="M11 30 Q4 30 5 40" stroke="#3b2a1a" stroke-width="2" fill="none"/><circle cx="5" cy="41" r="2.5" fill="#3b2a1a"/>
+    ${[13,21,35,43].map(x=>`<rect x="${x}" y="42" width="6" height="15" rx="2" fill="#f4f1ea" stroke="#3b2a1a"/><rect x="${x}" y="53" width="6" height="4" rx="1" fill="#3b2a1a"/>`).join("")}
+    <rect x="8" y="22" width="44" height="25" rx="12" fill="#fff" stroke="#3b2a1a" stroke-width="1.5"/>
+    <path d="M14 26 Q24 23 24 32 Q20 39 13 35Z M31 35 Q40 30 43 39 Q37 46 29 42Z M38 23 Q44 22 45 27 Q40 29 37 26Z" fill="#3b2a1a"/>
+    <ellipse cx="32" cy="47" rx="5" ry="3" fill="#f7a8a0"/>${cowHead(50,25,.85)}`,
+  chicken:`${SH(16,58)}${hen(31,38,2)}`,
+  sheep:`${SH(22,58)}${[17,25,37,44].map(x=>`<rect x="${x}" y="40" width="5" height="17" rx="2" fill="#4a4a52"/>`).join("")}
+    ${[[20,32,10],[30,25,11],[41,27,10],[45,36,9],[32,38,11],[19,41,8],[11,34,6]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#gCream)" stroke="#e0d2b6"/>`).join("")}
+    <ellipse cx="53" cy="31" rx="7" ry="9.5" fill="#4a4a52"/><ellipse cx="46" cy="28" rx="5.5" ry="2.6" fill="#3a3a40" transform="rotate(-25 46 28)"/>
+    <circle cx="52" cy="22" r="4.5" fill="url(#gCream)"/><circle cx="55.5" cy="29" r="2" fill="#fff"/><circle cx="56" cy="29.3" r="1" fill="#222"/>
+    <ellipse cx="56" cy="37" rx="2.5" ry="1.4" fill="#2a2a30"/>${HL(26,20,4,2)}`,
+  house1:`${SH(22)}<rect x="40" y="13" width="6" height="14" fill="#9c6534"/><rect x="14" y="30" width="36" height="27" fill="url(#gWall)"/>
+    <path d="M8 32 L32 12 L56 32Z" fill="url(#gRoofR)"/><path d="M8 32 H56" stroke="#a33a31" stroke-width="2"/>
+    <rect x="27" y="42" width="10" height="15" rx="1" fill="url(#gWood)"/><circle cx="35" cy="50" r="1" fill="#ffe27a"/>
+    ${[17,39].map(x=>`<rect x="${x}" y="37" width="8" height="8" fill="url(#gGlass)" stroke="#fff" stroke-width="1.5"/><path d="M${x+4} 37 V45 M${x} 41 H${x+8}" stroke="#fff"/>`).join("")}
+    <path d="M10 57 H54" stroke="#4a8a32" stroke-width="3"/><circle cx="12" cy="53" r="4" fill="url(#gLeaf)"/><circle cx="52" cy="53" r="4" fill="url(#gLeaf)"/>`,
+  house2:`${SH(28)}<rect x="6" y="30" width="52" height="27" fill="url(#gWall)"/><path d="M2 32 L18 14 H46 L62 32Z" fill="url(#gRoofB)"/><path d="M2 32 H62" stroke="#2f6fb5" stroke-width="2"/>
+    <rect x="28" y="18" width="8" height="8" rx="4" fill="url(#gGlass)" stroke="#fff" stroke-width="1.5"/>
+    ${[10,44].map(x=>`<rect x="${x}" y="37" width="10" height="9" fill="url(#gGlass)" stroke="#fff" stroke-width="1.5"/><rect x="${x-1}" y="46" width="12" height="3" fill="#e2574c"/>`).join("")}
+    <path d="M24 39 H40 L37 35 H27Z" fill="#2f6fb5"/><rect x="27.5" y="40" width="9" height="17" fill="url(#gWood)"/>
+    ${[4,10,16,42,48,54,60].map(x=>`<rect x="${x-1.5}" y="50" width="3" height="8" rx="1" fill="#fff" stroke="#d8d2c8" stroke-width=".5"/>`).join("")}<path d="M2 53 H22 M42 53 H62" stroke="#fff" stroke-width="2"/>`,
+  house3:`${SH(24)}<rect x="12" y="8" width="40" height="49" fill="url(#gWall)" stroke="#c9a878" stroke-width="1.5"/><rect x="10" y="5" width="44" height="5" rx="1" fill="#a33a31"/>
+    <path d="M44 5 V0 M41 1 H47" stroke="#6b7884" stroke-width="1.5"/>
+    ${[13,24,35].map(y=>[16,28.5,41].map(x=>`<rect x="${x}" y="${y}" width="7" height="7" fill="url(#gGlass)" stroke="#fff"/><rect x="${x-1}" y="${y+7}" width="9" height="2" fill="#9c6534"/>`).join("")).join("")}
+    <rect x="16" y="46" width="7" height="7" fill="url(#gGlass)" stroke="#fff"/><rect x="41" y="46" width="7" height="7" fill="url(#gGlass)" stroke="#fff"/>
+    <rect x="27" y="45" width="10" height="12" fill="url(#gWood)"/><path d="M25 45 H39" stroke="#2f6fb5" stroke-width="3"/>`,
+  house4:`${SH(29)}<rect x="6" y="35" width="52" height="22" fill="url(#gWall)"/><rect x="14" y="20" width="36" height="16" fill="url(#gWall)"/>
+    <path d="M10 22 L32 7 L54 22Z" fill="url(#gCarrot)"/><path d="M2 37 L6 32 H58 L62 37Z" fill="#c25412"/>
+    ${[18,29,40].map(x=>`<rect x="${x}" y="24" width="6" height="8" rx="3" fill="url(#gGlass)" stroke="#fff"/>`).join("")}
+    <path d="M14 36 H50" stroke="#fff" stroke-width="1.5"/>${[16,22,28,34,40,46].map(x=>`<path d="M${x} 32 V36" stroke="#fff" stroke-width="1.2"/>`).join("")}<path d="M14 32 H50" stroke="#fff" stroke-width="1.2"/>
+    <rect x="9" y="40" width="13" height="11" fill="url(#gGlass)" stroke="#fff" stroke-width="1.5"/><rect x="42" y="40" width="13" height="11" fill="url(#gGlass)" stroke="#fff" stroke-width="1.5"/>
+    <rect x="26" y="41" width="12" height="16" fill="url(#gWood)"/><path d="M32 41 V57" stroke="#9c6534"/>
+    <circle cx="4" cy="50" r="5" fill="url(#gLeaf)"/><circle cx="60" cy="50" r="5" fill="url(#gLeaf)"/>`,
+  tree:`${SH(14)}<rect x="29" y="36" width="6" height="21" rx="2" fill="#8b5a2b"/><circle cx="22" cy="32" r="11" fill="#4fa83a"/><circle cx="42" cy="32" r="11" fill="#4fa83a"/>
+    <circle cx="32" cy="22" r="15" fill="url(#gLeaf)"/><circle cx="23" cy="31" r="9" fill="url(#gLeaf)"/><circle cx="41" cy="31" r="9" fill="url(#gLeaf)"/>
+    ${[[25,20],[38,24],[30,32],[44,34]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#e2574c"/>`).join("")}${HL(26,14,5,3)}`,
+  flowers:`<ellipse cx="32" cy="50" rx="27" ry="10" fill="#6b4326"/><ellipse cx="32" cy="48" rx="25" ry="8" fill="#8a5a35"/>
+    ${[[14,40,"#e2574c"],[24,34,"#f2a516"],[34,38,"#c86dd7"],[44,33,"#e2574c"],[52,41,"#5aa8f0"],[20,46,"#ff8fb1"],[38,47,"#f2a516"],[29,44,"#fff"]].map(([x,y,c])=>
+      `<path d="M${x} ${y} V${y+8}" stroke="#3f9a2e" stroke-width="2"/><ellipse cx="${x-3}" cy="${y+6}" rx="3" ry="1.5" fill="#4fa83a"/>
+       ${[0,72,144,216,288].map(a=>`<circle cx="${x}" cy="${y-3.2}" r="2.6" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join("")}<circle cx="${x}" cy="${y}" r="1.8" fill="#ffe27a"/>`).join("")}`,
+  fountain:`${SH(27,58)}<ellipse cx="32" cy="50" rx="27" ry="8" fill="url(#gMetal)"/><ellipse cx="32" cy="48" rx="23" ry="5.5" fill="#5ec3ff"/>
+    <ellipse cx="25" cy="47" rx="6" ry="1.5" fill="#fff" opacity=".6"/><rect x="29" y="26" width="6" height="22" fill="url(#gMetal)"/>
+    <ellipse cx="32" cy="27" rx="11" ry="3.5" fill="url(#gMetal)"/><ellipse cx="32" cy="26" rx="9" ry="2.2" fill="#5ec3ff"/>
+    <path d="M32 25 V8 M32 10 Q20 6 15 46 M32 10 Q44 6 49 46" stroke="#8fd8ff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".9">
+      <animate attributeName="stroke-dasharray" values="0 6 4 2;4 2 0 6;0 6 4 2" dur="1s" repeatCount="indefinite"/></path>
+    <circle cx="32" cy="7" r="2.5" fill="#bfeaff"/>`,
+  people:`<circle cx="22" cy="18" r="8" fill="#f2c9a0" stroke="#3b2a1a" stroke-width="1.2"/><path d="M8 56 V40 Q8 30 22 30 Q36 30 36 40 V56Z" fill="url(#gBlue)"/>
+    <circle cx="42" cy="22" r="7" fill="#e8b88a" stroke="#3b2a1a" stroke-width="1.2"/><path d="M30 56 V43 Q30 34 42 34 Q54 34 54 43 V56Z" fill="url(#gRedL)"/>
+    <path d="M14 14 Q22 6 30 14 Q26 10 14 14Z M35 19 Q42 11 49 19 Q48 13 35 19Z" fill="#6b4326"/>`,
+  gear:`<circle cx="32" cy="32" r="21" fill="none" stroke="#7d8a96" stroke-width="10" stroke-dasharray="8.25 8.25"/>
+    <circle cx="32" cy="32" r="18" fill="url(#gMetal)" stroke="#6b7884" stroke-width="2"/><circle cx="32" cy="32" r="7" fill="#fff7e6" stroke="#6b7884" stroke-width="2"/>`,
+  note:`<path d="M24 47 V15 L52 8 V40" stroke="#3b2a1a" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M24 15 L52 8 V16 L24 23Z" fill="#3b2a1a"/>
+    <ellipse cx="18" cy="48" rx="8" ry="6" fill="url(#gBlue)" stroke="#3b2a1a" stroke-width="2" transform="rotate(-20 18 48)"/>
+    <ellipse cx="46" cy="41" rx="8" ry="6" fill="url(#gBlue)" stroke="#3b2a1a" stroke-width="2" transform="rotate(-20 46 41)"/>`,
+  speaker:`<path d="M8 24 H19 L34 11 V53 L19 40 H8Z" fill="url(#gOrange)" stroke="#3b2a1a" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M41 23 Q47 32 41 41 M48 16 Q58 32 48 48" stroke="#3b2a1a" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+
   // binolar
   bakery:`${SH(26)}<rect x="10" y="28" width="44" height="29" fill="url(#gWall)"/><rect x="42" y="9" width="7" height="15" fill="#9c6534"/>
     <circle cx="46" cy="6" r="4" fill="#fff" opacity=".8"/><circle cx="51" cy="2" r="3" fill="#fff" opacity=".6"/>
@@ -317,40 +418,69 @@ const ITEMS = {
   wheat:{n:"Bug'doy",p:2},  corn:{n:"Makkajo'xori",p:4}, carrot:{n:"Sabzi",p:6},
   tomato:{n:"Pomidor",p:8}, straw:{n:"Qulupnay",p:12}, cotton:{n:"Paxta",p:14},
   bread:{n:"Non",p:12}, pie:{n:"Pirog",p:40}, feed:{n:"Yem",p:8},
-  milk:{n:"Sut",p:20}, egg:{n:"Tuxum",p:16}, cheese:{n:"Pishloq",p:50},
+  milk:{n:"Sut",p:20}, egg:{n:"Tuxum",p:16}, wool:{n:"Jun",p:26}, cheese:{n:"Pishloq",p:50},
   juice:{n:"Sharbat",p:30}, ketchup:{n:"Ketchup",p:42}, cloth:{n:"Mato",p:45},
-  shirt:{n:"Ko'ylak",p:90},
+  shirt:{n:"Ko'ylak",p:90}, sweater:{n:"Sviter",p:110},
 };
 // ekinlar: vaqt (soniya), urug' narxi, ochiladigan daraja
 const CROPS = {
   wheat:{t:20,cost:0,lvl:1,xp:1}, corn:{t:45,cost:2,lvl:2,xp:2}, carrot:{t:90,cost:3,lvl:3,xp:3},
   tomato:{t:150,cost:4,lvl:5,xp:4}, straw:{t:240,cost:6,lvl:7,xp:5}, cotton:{t:300,cost:7,lvl:9,xp:6},
 };
-// binolar va retseptlar
+// zavodlar (pop — kerakli aholi soni)
 const BUILDINGS = {
-  bakery:{n:"Novvoyxona",cost:30,lvl:1,recipes:[
+  bakery:{n:"Novvoyxona",cost:30,lvl:1,pop:0,recipes:[
     {out:"bread",in:{wheat:3},t:30,xp:3},{out:"pie",in:{wheat:2,straw:2,egg:1},t:120,xp:8}]},
-  feedmill:{n:"Yem tegirmoni",cost:60,lvl:2,recipes:[{out:"feed",in:{wheat:2,corn:1},t:25,xp:2}]},
-  cowshed:{n:"Molxona",cost:120,lvl:3,recipes:[{out:"milk",in:{feed:1},t:60,xp:4}]},
-  coop:{n:"Tovuqxona",cost:90,lvl:4,recipes:[{out:"egg",in:{feed:1},t:40,xp:3}]},
-  dairy:{n:"Sut zavodi",cost:250,lvl:6,recipes:[{out:"cheese",in:{milk:2},t:120,xp:7}]},
-  juicer:{n:"Sharbat sexi",cost:300,lvl:6,recipes:[
+  feedmill:{n:"Yem tegirmoni",cost:60,lvl:2,pop:0,recipes:[{out:"feed",in:{wheat:2,corn:1},t:25,xp:2}]},
+  dairy:{n:"Sut zavodi",cost:250,lvl:6,pop:12,recipes:[{out:"cheese",in:{milk:2},t:120,xp:7}]},
+  juicer:{n:"Sharbat sexi",cost:300,lvl:6,pop:20,recipes:[
     {out:"juice",in:{carrot:3},t:90,xp:5},{out:"ketchup",in:{tomato:3},t:110,xp:6}]},
-  textile:{n:"To'qimachilik",cost:450,lvl:9,recipes:[
-    {out:"cloth",in:{cotton:2},t:120,xp:6},{out:"shirt",in:{cloth:2},t:180,xp:10}]},
+  textile:{n:"To'qimachilik",cost:450,lvl:9,pop:35,recipes:[
+    {out:"cloth",in:{cotton:2},t:120,xp:6},{out:"shirt",in:{cloth:2},t:180,xp:10},{out:"sweater",in:{wool:2,cloth:1},t:200,xp:12}]},
 };
-const QUEUE_MAX = 3, START_PLOTS = 8, MAX_PLOTS = 24, ORDER_SLOTS = 4;
+// hayvonlar
+const PENS = {
+  cow:{n:"Sigirlar",a:"Sigir",cost:120,lvl:3,pop:0,start:1,price:60,out:"milk",t:60,xp:4,voice:"moo"},
+  chicken:{n:"Tovuqlar",a:"Tovuq",cost:90,lvl:4,pop:0,start:2,price:30,out:"egg",t:40,xp:3,voice:"cluck"},
+  sheep:{n:"Qo'ylar",a:"Qo'y",cost:300,lvl:8,pop:15,start:1,price:90,out:"wool",t:90,xp:5,voice:"baa"},
+};
+// shahar: uylar (aholi + soliq) va bezaklar (soliq bonusi)
+const TOWN = {
+  house1:{n:"Kichik uy",cost:80,lvl:2,pop:6,tax:12,tt:180,xp:5},
+  house2:{n:"Kottej",cost:220,lvl:4,pop:12,tax:28,tt:300,xp:10},
+  house3:{n:"Ko'p qavatli uy",cost:600,lvl:7,pop:30,tax:60,tt:480,xp:20},
+  house4:{n:"Villa",cost:1200,lvl:10,pop:45,tax:110,tt:600,xp:35},
+  tree:{n:"Daraxt",cost:15,lvl:1,bonus:2,xp:1},
+  flowers:{n:"Gulzor",cost:40,lvl:2,bonus:4,xp:2},
+  fountain:{n:"Favvora",cost:180,lvl:5,bonus:10,xp:8},
+};
+const QUEUE_MAX=3, START_PLOTS=8, MAX_PLOTS=24, ORDER_SLOTS=4, PEN_MAX=6, LOTS_START=9, LOTS_MAX=18, BONUS_MAX=60;
 const xpNeed = l => 15 + (l-1)*(l+4)*3;
 const plotPrice = n => 20 + (n-START_PLOTS)*15;
 const barnUpPrice = cap => Math.round(cap*2.5);
+const animalPrice = k => PENS[k].price*S.pens[k].length;
+const lotPrice = n => 100 + (n-LOTS_START)*80;
 
 /* ================= HOLAT ================= */
 const SAVE_KEY = "oltin-dala-v1";
-let S = load() || fresh();
+let S = migrate(load() || fresh());
 function fresh(){
   return {coins:60, xp:0, lvl:1, cap:50, inv:{wheat:6},
           plots:Array.from({length:START_PLOTS},()=>({c:null,s:0})),
           builds:{}, orders:[], tab:"field", made:0};
+}
+function migrate(s){
+  s.pens=s.pens||{}; s.town=s.town||{lots:LOTS_START,b:[]}; s.snd=s.snd||{m:true,f:true};
+  // eski versiyadagi Molxona va Tovuqxona endi ferma maydoniga ko'chadi
+  const old={cowshed:["cow",2,"milk"],coop:["chicken",3,"egg"]};
+  for(const [id,[k,n,out]] of Object.entries(old)){
+    if(!s.builds[id]) continue;
+    if(!s.pens[k]) s.pens[k]=Array.from({length:n},()=>({f:0}));
+    (s.builds[id].q||[]).forEach(()=>s.inv[out]=(s.inv[out]||0)+1);
+    delete s.builds[id];
+  }
+  if(s.tab==="shop") s.tab="build";
+  return s;
 }
 function load(){ try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){return null} }
 function save(){ try{localStorage.setItem(SAVE_KEY, JSON.stringify(S))}catch(e){} }
@@ -361,65 +491,150 @@ const used = () => Object.values(S.inv).reduce((a,b)=>a+b,0);
 function add(k,n){ S.inv[k]=cnt(k)+n; if(S.inv[k]<=0) delete S.inv[k]; }
 function has(req){ return Object.entries(req).every(([k,n])=>cnt(k)>=n) }
 function fmt(s){ s=Math.max(0,Math.ceil(s)); if(s<60) return s+"s"; const m=Math.floor(s/60); return m+"d"+(s%60?" "+s%60+"s":"") }
+const pop = () => S.town.b.reduce((a,b)=>a+(b&&TOWN[b.k].pop||0),0);
+const taxBonus = () => Math.min(BONUS_MAX, S.town.b.reduce((a,b)=>a+(b&&TOWN[b.k].bonus||0),0));
+const taxReadyAt = b => b.t + TOWN[b.k].tt*1000;
+const lockTag = l => `<span class="muted" style="display:flex;align-items:center;gap:2px;white-space:nowrap">${ic("lock",18)} ${l}-daraja</span>`;
 function unlocked(){
   const set=new Set();
   for(const [k,c] of Object.entries(CROPS)) if(c.lvl<=S.lvl) set.add(k);
   for(const [id,b] of Object.entries(BUILDINGS)) if(S.builds[id]) b.recipes.forEach(r=>set.add(r.out));
+  for(const [k,P] of Object.entries(PENS)) if(S.pens[k]) set.add(P.out);
   return [...set];
 }
 
+/* ================= OVOZ VA MUSIQA (Web Audio, fayl kerak emas) ================= */
+const AU={ctx:null};
+function audioInit(){
+  try{
+    if(!AU.ctx){
+      const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+      AU.ctx=new C();
+      AU.sfx=AU.ctx.createGain(); AU.sfx.gain.value=.55; AU.sfx.connect(AU.ctx.destination);
+      AU.mus=AU.ctx.createGain(); AU.mus.gain.value=.16; AU.mus.connect(AU.ctx.destination);
+    }
+    if(AU.ctx.state==="suspended" && !document.hidden) AU.ctx.resume();
+    if(S.snd.m) startMusic();
+  }catch(e){}
+}
+const T=()=>AU.ctx.currentTime;
+const mf=m=>440*2**((m-69)/12);
+function tone(f,t0,dur,type="sine",vol=.3,glide=0,dest=AU.sfx){
+  const c=AU.ctx,o=c.createOscillator(),g=c.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t0); if(glide) o.frequency.exponentialRampToValueAtTime(glide,t0+dur);
+  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.012); g.gain.exponentialRampToValueAtTime(.0008,t0+dur);
+  o.connect(g).connect(dest); o.start(t0); o.stop(t0+dur+.05);
+}
+function voice(f1,f2,dur,type,vol,vib,cut){
+  const c=AU.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();
+  o.type=type; o.frequency.setValueAtTime(f1,t); o.frequency.linearRampToValueAtTime(f2,t+dur);
+  fl.type="lowpass"; fl.frequency.value=cut;
+  if(vib){ const l=c.createOscillator(),lg=c.createGain(); l.frequency.value=vib; lg.gain.value=f1*.07; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t+dur); }
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.08); g.gain.setValueAtTime(vol,t+dur*.7); g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(fl).connect(g).connect(AU.sfx); o.start(t); o.stop(t+dur+.05);
+}
+const SFX={
+  tap:()=>tone(700,T(),.07,"triangle",.2),
+  plant:()=>tone(280,T(),.14,"sine",.35,520),
+  harvest:()=>[523,659,784].forEach((f,i)=>tone(f,T()+i*.06,.16,"triangle",.3)),
+  pop:()=>tone(480,T(),.12,"sine",.35,960),
+  coin:()=>{tone(988,T(),.08,"square",.1); tone(1319,T()+.08,.3,"square",.1)},
+  level:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,T()+i*.1,.28,"triangle",.3)),
+  build:()=>[0,.13,.26].forEach((d,i)=>{tone(110,T()+d,.12,"square",.12,70); tone(392+i*131,T()+d+.02,.15,"triangle",.2)}),
+  truck:()=>{tone(392,T(),.14,"square",.1); tone(392,T()+.2,.3,"square",.1)},
+  err:()=>tone(180,T(),.22,"sawtooth",.12,120),
+  moo:()=>voice(150,105,.9,"sawtooth",.4,0,650),
+  cluck:()=>[0,.1,.19].forEach(d=>tone(1050,T()+d,.06,"square",.06,700)),
+  baa:()=>voice(430,390,.6,"sawtooth",.2,9,1600),
+};
+function snd(k){ if(S.snd.f && AU.ctx) try{SFX[k]()}catch(e){} }
+
+// fon musiqasi: I–vi–IV–V akkordlari, bas va pentatonik kuy har safar yangidan tuziladi
+const PROG=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]], SCALE=[60,62,64,67,69,72,74,76,79,81];
+const EIGHTH=60/112/2;
+let mTimer=null, mStep=0, mNext=0, mel=[];
+function genMel(){
+  mel=[]; let j=5;
+  for(let s=0;s<32;s++){
+    const ch=PROG[Math.floor(s/8)%4];
+    if(s%8===0){ const target=ch[Math.floor(Math.random()*3)]+12; j=SCALE.reduce((bi,n,i)=>Math.abs(n-target)<Math.abs(SCALE[bi]-target)?i:bi,0); mel.push(SCALE[j]); }
+    else if(s%16===15 || Math.random()<.4) mel.push(null);
+    else { j=Math.max(0,Math.min(SCALE.length-1,j+[-1,-1,1,1,2,-2][Math.floor(Math.random()*6)])); mel.push(SCALE[j]); }
+  }
+}
+function sched(){
+  const c=AU.ctx; if(!c||c.state!=="running") return;
+  if(mNext<c.currentTime) mNext=c.currentTime+.05;
+  while(mNext<c.currentTime+.25){
+    const s=mStep%32, ch=PROG[Math.floor(s/8)%4];
+    if(s%8===0) ch.forEach(n=>tone(mf(n),mNext,EIGHTH*7,"sine",.09,0,AU.mus));
+    if(s%2===0) tone(mf(ch[s%4===0?0:2]-24),mNext,EIGHTH*1.6,"triangle",.55,0,AU.mus);
+    if(mel[s]) tone(mf(mel[s]),mNext,EIGHTH*1.4,"triangle",.3,0,AU.mus);
+    if(s%2===1) tone(mf(ch[1]+12),mNext,EIGHTH*.5,"sine",.06,0,AU.mus);
+    mNext+=EIGHTH; mStep++;
+    if(mStep%64===0) genMel();
+  }
+}
+function startMusic(){ if(mTimer||!AU.ctx) return; genMel(); mStep=0; mNext=AU.ctx.currentTime+.1; mTimer=setInterval(sched,60); }
+function stopMusic(){ clearInterval(mTimer); mTimer=null; }
+document.addEventListener("visibilitychange",()=>{ if(!AU.ctx) return; document.hidden? AU.ctx.suspend(): AU.ctx.resume(); });
+
 /* ================= HARAKATLAR ================= */
+function err(m){ snd("err"); toast(m); }
 function gainXP(n,el){
   if(el) float("+"+n+" "+ic("star",20),el,"#a87400");
   S.xp+=n;
-  while(S.xp>=xpNeed(S.lvl)){ S.xp-=xpNeed(S.lvl); S.lvl++; S.coins+=20*S.lvl;
+  while(S.xp>=xpNeed(S.lvl)){ S.xp-=xpNeed(S.lvl); S.lvl++; S.coins+=20*S.lvl; snd("level");
     toast(ic("star",22)+" "+S.lvl+"-daraja! +"+(20*S.lvl)+" "+ic("coin",18)); levelNews(); }
 }
 function levelNews(){
   for(const [k,c] of Object.entries(CROPS)) if(c.lvl===S.lvl) toast("Yangi ekin: "+ic(k,24)+" "+ITEMS[k].n);
-  for(const [id,b] of Object.entries(BUILDINGS)) if(b.lvl===S.lvl) toast("Do'konda yangi bino: "+ic(id,26)+" "+b.n);
+  for(const [id,b] of Object.entries(BUILDINGS)) if(b.lvl===S.lvl) toast("Yangi zavod: "+ic(id,26)+" "+b.n);
+  for(const [k,P] of Object.entries(PENS)) if(P.lvl===S.lvl) toast("Fermada yangi: "+ic(k,26)+" "+P.n);
+  for(const [k,B] of Object.entries(TOWN)) if(B.lvl===S.lvl && B.lvl>1) toast("Shaharda yangi: "+ic(k,26)+" "+B.n);
 }
 function tapPlot(i,el){
   const p=S.plots[i];
-  if(!p.c) return seedMenu(i);
+  if(!p.c){ snd("tap"); return seedMenu(i); }
   const left = p.s + CROPS[p.c].t*1000 - now();
   if(left>0) return toast(ic(p.c,22)+" pishishiga "+fmt(left/1000)+" qoldi");
-  if(used()+2>S.cap) return toast(ic("barn",22)+" Ombor to'la! Do'kondan kengaytiring");
-  add(p.c,2); float("+2 "+ic(p.c,24),el); gainXP(CROPS[p.c].xp,el);
+  if(used()+2>S.cap) return err(ic("barn",22)+" Ombor to'la! Uni kengaytiring");
+  add(p.c,2); snd("harvest"); float("+2 "+ic(p.c,24),el); gainXP(CROPS[p.c].xp,el);
   p.c=null; render(); save();
 }
 function plant(i,k){
   const c=CROPS[k];
-  if(S.coins<c.cost) return toast("Tanga yetmaydi");
-  S.coins-=c.cost; S.plots[i]={c:k,s:now()}; closeModal(); render(); save();
+  if(S.coins<c.cost) return err("Tanga yetmaydi");
+  S.coins-=c.cost; S.plots[i]={c:k,s:now()}; snd("plant"); closeModal(); render(); save();
 }
 function plantAll(k){
   let n=0;
   S.plots.forEach((p,i)=>{ if(!p.c && S.coins>=CROPS[k].cost){S.coins-=CROPS[k].cost; S.plots[i]={c:k,s:now()}; n++} });
-  closeModal(); toast(n+" ta ekildi "+ic(k,22)); render(); save();
+  snd(n?"plant":"err"); closeModal(); toast(n+" ta ekildi "+ic(k,22)); render(); save();
 }
 function harvestAll(){
   let n=0;
   for(const p of S.plots){
     if(p.c && now()>=p.s+CROPS[p.c].t*1000 && used()+2<=S.cap){ add(p.c,2); gainXP(CROPS[p.c].xp); p.c=null; n++; }
   }
-  toast(n? ic("basket",22)+" "+n+" ta dala yig'ildi":"Pishgan ekin yo'q"); render(); save();
+  if(n){ snd("harvest"); toast(ic("basket",22)+" "+n+" ta dala yig'ildi"); } else err("Pishgan ekin yo'q");
+  render(); save();
 }
 function produce(id,ri){
   const b=S.builds[id], r=BUILDINGS[id].recipes[ri];
-  if(b.q.length>=QUEUE_MAX) return toast("Navbat to'la");
-  if(!has(r.in)) return toast("Xom ashyo yetmaydi");
+  if(b.q.length>=QUEUE_MAX) return err("Navbat to'la");
+  if(!has(r.in)) return err("Xom ashyo yetmaydi");
   for(const [k,n] of Object.entries(r.in)) add(k,-n);
   const last=b.q.length? b.q[b.q.length-1].end : now();
   b.q.push({r:ri, end:Math.max(last,now())+r.t*1000});
-  render(); save();
+  snd("tap"); render(); save();
 }
 function collect(id,el){
   const b=S.builds[id]; const j=b.q[0];
   if(!j||j.end>now()) return;
-  if(used()+1>S.cap) return toast(ic("barn",22)+" Ombor to'la!");
+  if(used()+1>S.cap) return err(ic("barn",22)+" Ombor to'la!");
   const r=BUILDINGS[id].recipes[j.r];
-  b.q.shift(); add(r.out,1); S.made++; float("+1 "+ic(r.out,24),el); gainXP(r.xp,el); render(); save();
+  b.q.shift(); add(r.out,1); S.made++; snd("pop"); float("+1 "+ic(r.out,24),el); gainXP(r.xp,el); render(); save();
 }
 function makeOrder(){
   const pool=unlocked(); const n=Math.min(pool.length, 1+Math.floor(Math.random()*Math.min(3,1+S.lvl/3)));
@@ -432,33 +647,103 @@ function fillOrders(){ while(S.orders.length<ORDER_SLOTS) S.orders.push(makeOrde
 function ship(i,el){
   const o=S.orders[i];
   if(o.wait>now()) return;
-  if(!has(o.need)) return toast("Mahsulot yetmaydi");
+  if(!has(o.need)) return err("Mahsulot yetmaydi");
   for(const [k,n] of Object.entries(o.need)) add(k,-n);
-  S.coins+=o.coins; float("+"+o.coins+" "+ic("coin",20),el,"#a87400"); gainXP(o.xp,el);
+  S.coins+=o.coins; snd("truck"); setTimeout(()=>snd("coin"),450);
+  float("+"+o.coins+" "+ic("coin",20),el,"#a87400"); gainXP(o.xp,el);
   S.orders[i]={...makeOrder(), wait:now()+8000};
   toast(ic("truck",26)+" Yuk jo'natildi!"); render(); save();
 }
-function skipOrder(i){ S.orders[i]={...makeOrder(), wait:now()+15000}; render(); save(); }
+function skipOrder(i){ S.orders[i]={...makeOrder(), wait:now()+15000}; snd("tap"); render(); save(); }
 function buyBuilding(id){
   const b=BUILDINGS[id];
-  if(S.coins<b.cost) return toast("Tanga yetmaydi");
-  S.coins-=b.cost; S.builds[id]={q:[]}; gainXP(5);
-  toast(ic(id,28)+" "+b.n+" qurildi!"); S.tab="build"; render(); save();
+  if(pop()<b.pop) return err(ic("people",22)+" "+b.pop+" aholi kerak — shaharda uy quring");
+  if(S.coins<b.cost) return err("Tanga yetmaydi");
+  S.coins-=b.cost; S.builds[id]={q:[]}; snd("build"); gainXP(5);
+  toast(ic(id,28)+" "+b.n+" qurildi!"); render(); save();
 }
 function buyPlot(){
   const pr=plotPrice(S.plots.length);
   if(S.plots.length>=MAX_PLOTS) return;
-  if(S.coins<pr) return toast("Tanga yetmaydi");
-  S.coins-=pr; S.plots.push({c:null,s:0}); render(); save();
+  if(S.coins<pr) return err("Tanga yetmaydi");
+  S.coins-=pr; S.plots.push({c:null,s:0}); snd("build"); render(); save();
 }
 function upBarn(){
   const pr=barnUpPrice(S.cap);
-  if(S.coins<pr) return toast("Tanga yetmaydi");
-  S.coins-=pr; S.cap+=25; toast(ic("barn",22)+" Ombor: "+S.cap+" o'rin"); render(); save();
+  if(S.coins<pr) return err("Tanga yetmaydi");
+  S.coins-=pr; S.cap+=25; snd("build"); toast(ic("barn",22)+" Ombor: "+S.cap+" o'rin"); render(); save();
 }
-function sell(k){ if(!cnt(k)) return; add(k,-1); S.coins+=Math.ceil(ITEMS[k].p/2); render(); save(); }
-function resetGame(){ openModal(`<h3>O'yinni qaytadan boshlaysizmi?</h3><p>Barcha jarayon o'chiriladi.</p>
-  <button class="btn red" data-act="doreset">Ha, o'chirish</button> <button class="btn blue" data-act="close">Yo'q</button>`); }
+function sell(k){ if(!cnt(k)) return; add(k,-1); S.coins+=Math.ceil(ITEMS[k].p/2); snd("coin"); render(); save(); }
+
+// ferma
+function buyPen(k){
+  const P=PENS[k];
+  if(P.lvl>S.lvl) return;
+  if(pop()<P.pop) return err(ic("people",22)+" "+P.pop+" aholi kerak");
+  if(S.coins<P.cost) return err("Tanga yetmaydi");
+  S.coins-=P.cost; S.pens[k]=Array.from({length:P.start},()=>({f:0})); snd("build"); snd(P.voice); gainXP(5);
+  toast(ic(k,26)+" "+P.n+" fermaga keldi!"); render(); save();
+}
+function buyAnimal(k){
+  const pr=animalPrice(k);
+  if(S.pens[k].length>=PEN_MAX) return;
+  if(S.coins<pr) return err("Tanga yetmaydi");
+  S.coins-=pr; S.pens[k].push({f:0}); snd(PENS[k].voice); render(); save();
+}
+function tapAnimal(k,i,el){
+  const P=PENS[k], a=S.pens[k][i], t=now();
+  if(!a.f){
+    if(!cnt("feed")) return err(ic("feed",22)+" Yem yo'q — Yem tegirmonida tayyorlang");
+    add("feed",-1); a.f=t+P.t*1000; snd(P.voice); float("-1 "+ic("feed",22),el,"#9c6534");
+  } else if(a.f<=t){
+    if(used()+1>S.cap) return err(ic("barn",22)+" Ombor to'la!");
+    add(P.out,1); a.f=0; snd("pop"); float("+1 "+ic(P.out,24),el); gainXP(P.xp,el);
+  } else return toast(ic(k,24)+" "+fmt((a.f-t)/1000)+" dan keyin tayyor");
+  render(); save();
+}
+function penAll(k){
+  const P=PENS[k], t=now(); let got=0, fed=0, full=false;
+  for(const a of S.pens[k]){
+    if(a.f && a.f<=t){ if(used()+1>S.cap){full=true;continue;} add(P.out,1); a.f=0; got++; gainXP(P.xp); }
+    if(!a.f && cnt("feed")){ add("feed",-1); a.f=t+P.t*1000; fed++; }
+  }
+  if(got) snd("pop"); if(fed) snd(P.voice);
+  if(!got && !fed) err(full? ic("barn",22)+" Ombor to'la!" : cnt("feed")? "Hamma hayvon to'q" : ic("feed",22)+" Yem yo'q");
+  else toast((got?`+${got} ${ic(P.out,22)} `:"")+(fed?`${fed} ta boqildi`:""));
+  render(); save();
+}
+
+// shahar
+function tapLot(i,el){
+  const b=S.town.b[i];
+  if(!b){ snd("tap"); return townMenu(i); }
+  const B=TOWN[b.k];
+  if(!B.tax) return toast(ic(b.k,26)+" "+B.n+": soliqqa +"+B.bonus+"% bonus");
+  const left=taxReadyAt(b)-now();
+  if(left>0) return toast(ic(b.k,26)+" Soliq: "+fmt(left/1000)+" qoldi");
+  const c=Math.round(B.tax*(1+taxBonus()/100));
+  S.coins+=c; b.t=now(); snd("coin"); float("+"+c+" "+ic("coin",20),el,"#a87400"); gainXP(1,el);
+  render(); save();
+}
+function townBuild(i,k){
+  const B=TOWN[k];
+  if(B.lvl>S.lvl || S.town.b[i]) return;
+  if(S.coins<B.cost) return err("Tanga yetmaydi");
+  S.coins-=B.cost; S.town.b[i]={k,t:now()}; snd("build"); closeModal(); gainXP(B.xp);
+  toast(ic(k,28)+" "+B.n+" qurildi!"+(B.pop?" +"+B.pop+" "+ic("people",20):"")); render(); save();
+}
+function collectTax(){
+  let sum=0; const t=now(), mul=1+taxBonus()/100;
+  S.town.b.forEach(b=>{ if(b && TOWN[b.k].tax && taxReadyAt(b)<=t){ sum+=Math.round(TOWN[b.k].tax*mul); b.t=t; } });
+  if(!sum) return err("Hali soliq yig'ilmadi");
+  S.coins+=sum; snd("coin"); toast("+"+sum+" "+ic("coin",20)+" soliq yig'ildi"); render(); save();
+}
+function expandTown(){
+  if(S.town.lots>=LOTS_MAX) return;
+  const pr=lotPrice(S.town.lots);
+  if(S.coins<pr) return err("Tanga yetmaydi");
+  S.coins-=pr; S.town.lots+=3; snd("build"); render(); save();
+}
 
 /* ================= KO'RINISH ================= */
 const $=s=>document.querySelector(s);
@@ -485,6 +770,25 @@ function seedMenu(i){
   }
   openModal(h+`</div>`);
 }
+function townMenu(i){
+  let h=`<h3>Nima quramiz?</h3>`;
+  for(const [k,B] of Object.entries(TOWN)){
+    const lock=B.lvl>S.lvl;
+    h+=`<div class="menu-row" style="${lock?'opacity:.55':''}">${ic(lock?"lock":k,52)}<div class="grow"><b>${B.n}</b><div class="muted">
+        ${B.pop?`+${B.pop} ${ic("people",16)} · soliq ${B.tax} ${ic("coin",14)} / ${fmt(B.tt)}`:`Soliqqa +${B.bonus}% bonus`}</div></div>
+        ${lock?lockTag(B.lvl):`<button class="btn" ${S.coins<B.cost?'disabled':''} data-act="townbuild" data-i="${i}" data-k="${k}">${B.cost} ${ic("coin",18)}</button>`}</div>`;
+  }
+  openModal(h);
+}
+function settings(){
+  openModal(`<h3>Sozlamalar</h3>
+    <div class="setrow">${ic("note",30)}<b class="grow">Musiqa</b><button class="tog ${S.snd.m?'on':''}" data-act="togm" aria-label="Musiqa"></button></div>
+    <div class="setrow">${ic("speaker",30)}<b class="grow">Ovoz effektlari</b><button class="tog ${S.snd.f?'on':''}" data-act="togf" aria-label="Ovozlar"></button></div>
+    <p class="muted">Yasalgan mahsulotlar: ${S.made} · Aholi: ${pop()}</p>
+    <button class="btn red" data-act="reset">O'yinni qaytadan boshlash</button>`);
+}
+function resetGame(){ openModal(`<h3>O'yinni qaytadan boshlaysizmi?</h3><p>Barcha jarayon o'chiriladi.</p>
+  <button class="btn red" data-act="doreset">Ha, o'chirish</button> <button class="btn blue" data-act="close">Yo'q</button>`); }
 
 function renderField(){
   const t=now();
@@ -493,7 +797,7 @@ function renderField(){
   S.plots.forEach((p,i)=>{
     if(!p.c){ h+=`<div class="plot" data-plot="${i}"><span class="plus">+</span></div>`; return; }
     const T=CROPS[p.c].t*1000, el=t-p.s, done=el>=T, pct=Math.min(100,el/T*100);
-    h+=`<div class="plot" data-plot="${i}">${done?`<span class="ready">${ic(p.c,52)}</span>`:
+    h+=`<div class="plot" data-plot="${i}">${done?`<span class="ready" data-dur="1000">${ic(p.c,52)}</span>`:
         `${ic(pct<50?"sprout1":"sprout2",pct<50?36:46)}<span class="tt">${fmt((T-el)/1000)}</span><div class="t"><i style="width:${pct}%"></i></div>`}</div>`;
   });
   if(S.plots.length<MAX_PLOTS)
@@ -501,10 +805,40 @@ function renderField(){
   h+=`</div><p class="muted" style="color:#fff;text-shadow:0 1px 0 #3f7a2b">Bo'sh dalani bosing — ekin tanlang. Pishgan ekinni bosib yig'ing (har biri ×2).</p>`;
   return h;
 }
+function renderFarm(){
+  const t=now();
+  let h=`<div class="section-h">${ic("cow",32)} Ferma</div>`;
+  for(const [k,P] of Object.entries(PENS)){
+    const arr=S.pens[k];
+    if(!arr){
+      const lock=P.lvl>S.lvl, lowPop=pop()<P.pop;
+      h+=`<div class="card row"><div class="big" style="${lock?'filter:grayscale(1);opacity:.6':''}">${ic(k,58)}</div><div class="grow"><b style="font-size:17px">${P.n}</b>
+          <div class="muted" style="display:flex;align-items:center;gap:3px;flex-wrap:wrap">${ic("feed",18)} → ${ic(P.out,20)} ${ITEMS[P.out].n}</div>
+          ${P.pop?`<div class="muted" style="${lowPop?'color:var(--red)':''}">${ic("people",16)} ${P.pop} aholi kerak</div>`:''}</div>
+          ${lock?lockTag(P.lvl):`<button class="btn" ${S.coins<P.cost||lowPop?'disabled':''} data-act="buypen" data-k="${k}">${P.cost} ${ic("coin",18)}</button>`}</div>`;
+      continue;
+    }
+    const ready=arr.filter(a=>a.f&&a.f<=t).length, rows=Math.ceil(arr.length/3);
+    h+=`<div class="card"><div class="row" style="flex-wrap:wrap;gap:6px"><b style="font-size:17px" class="grow">${P.n} ${arr.length}/${PEN_MAX}</b>
+        <button class="btn gold" data-act="penall" data-k="${k}">${ic(ready?P.out:"feed",22)} ${ready?"Yig'ish":"Boqish"}</button>
+        ${arr.length<PEN_MAX?`<button class="btn blue" data-act="buyanimal" data-k="${k}">+${ic(k,24)} ${animalPrice(k)} ${ic("coin",16)}</button>`:''}</div>
+        <div class="pen" style="height:${rows*74+18}px">`;
+    arr.forEach((a,i)=>{
+      const dur=5200+i*1100; let bub="", bar="";
+      if(!a.f) bub=`<div class="bubble hungry">${ic("feed",22)}</div>`;
+      else if(a.f<=t) bub=`<div class="bubble ready" data-dur="1000">${ic(P.out,26)}</div>`;
+      else bar=`<div class="t"><i style="width:${100-(a.f-t)/(P.t*10)}%"></i></div>`;
+      h+=`<div class="an" style="left:calc(${4+(i%3)*32}% + 4px);top:${10+Math.floor(i/3)*74}px" data-act="animal" data-k="${k}" data-i="${i}">
+          <div class="walk" data-dur="${dur}" style="animation-duration:${dur}ms"><div class="flip" data-dur="${dur}" style="animation-duration:${dur}ms">${ic(k,56)}</div>${bub}</div>${bar}</div>`;
+    });
+    h+=`</div><div class="muted" style="display:flex;align-items:center;gap:3px;flex-wrap:wrap">Hayvonni bosing: yem bering, keyin ${ic(P.out,18)} yig'ing. Yem: <b>${cnt("feed")}</b>${ic("feed",18)}</div></div>`;
+  }
+  return h;
+}
 function renderBuild(){
-  const ids=Object.keys(S.builds);
-  let h=`<div class="section-h">${ic("bakery",30)} Binolar</div>`;
-  if(!ids.length) return h+`<div class="card row"><div class="big">${ic("stall",56)}</div><div>Hali bino yo'q. <b>Do'kon</b>dan Novvoyxona quring!</div></div>`;
+  const ids=Object.keys(BUILDINGS).filter(id=>S.builds[id]);
+  let h=`<div class="section-h">${ic("bakery",30)} Zavodlar</div>`;
+  if(!ids.length) h+=`<div class="card">Hali zavod yo'q. Pastdan Novvoyxona quring!</div>`;
   const t=now();
   for(const id of ids){
     const B=BUILDINGS[id], b=S.builds[id];
@@ -514,7 +848,7 @@ function renderBuild(){
       const j=b.q[s];
       if(!j){ h+=`<div class="slot"></div>`; continue; }
       const r=B.recipes[j.r], done=j.end<=t;
-      h+= done && s===0 ? `<div class="slot done" data-act="collect" data-id="${id}">${ic(r.out,34)}<small>Olish</small></div>`
+      h+= done && s===0 ? `<div class="slot done" data-dur="1000" data-act="collect" data-id="${id}">${ic(r.out,34)}<small>Olish</small></div>`
           : `<div class="slot">${ic(r.out,30)}<small>${done?'✓':fmt((j.end-t)/1000)}</small></div>`;
     }
     h+=`</div></div></div><div class="recipes">`;
@@ -524,6 +858,31 @@ function renderBuild(){
     });
     h+=`</div></div>`;
   }
+  const rest=Object.keys(BUILDINGS).filter(id=>!S.builds[id]);
+  if(rest.length) h+=`<div class="section-h">${ic("stall",30)} Yangi zavodlar</div>`;
+  for(const id of rest){
+    const B=BUILDINGS[id], lock=B.lvl>S.lvl, lowPop=pop()<B.pop;
+    h+=`<div class="card row"><div class="big" style="${lock?'filter:grayscale(1);opacity:.6':''}">${ic(id,60)}</div><div class="grow"><b style="font-size:17px">${B.n}</b>
+        <div class="muted" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${B.recipes.map(r=>ic(r.out,20)+' '+ITEMS[r.out].n).join(' ')}</div>
+        ${B.pop?`<div class="muted" style="${lowPop?'color:var(--red)':''}">${ic("people",16)} ${B.pop} aholi kerak</div>`:''}</div>
+        ${lock?lockTag(B.lvl):`<button class="btn" ${S.coins<B.cost||lowPop?'disabled':''} data-act="buy" data-id="${id}">${B.cost} ${ic("coin",18)}</button>`}</div>`;
+  }
+  return h;
+}
+function renderTown(){
+  const t=now(), ready=S.town.b.filter(b=>b&&TOWN[b.k].tax&&taxReadyAt(b)<=t).length;
+  let h=`<div class="row" style="justify-content:space-between"><div class="section-h">${ic("house2",32)} Shahar</div>
+      <button class="btn gold" ${ready?'':'disabled'} data-act="tax">${ic("coin",22)} Soliq yig'ish</button></div>
+      <div class="card stats"><div>${ic("people",30)}<br><b>${pop()}</b> aholi</div><div>${ic("flowers",30)}<br><b>+${taxBonus()}%</b> bonus</div><div>${ic("house1",30)}<br><b>${ready}</b> uy tayyor</div></div>
+      <div class="town">`;
+  for(let i=0;i<S.town.lots;i++){
+    const b=S.town.b[i];
+    if(!b){ h+=`<div class="lot empty" data-act="lot" data-i="${i}"><span>+<br>Qurish</span></div>`; continue; }
+    const B=TOWN[b.k], rdy=B.tax && taxReadyAt(b)<=t;
+    h+=`<div class="lot" data-act="lot" data-i="${i}">${ic(b.k,B.pop?82:62)}${rdy?`<div class="bubble ready" data-dur="1000">${ic("coin",24)}</div>`:''}</div>`;
+  }
+  if(S.town.lots<LOTS_MAX) h+=`<div class="lot empty" data-act="expand"><span>Kengaytirish<br>${lotPrice(S.town.lots)} ${ic("coin",14)}</span></div>`;
+  h+=`</div><p class="muted" style="color:#fff;text-shadow:0 1px 0 #3f7a2b">Uylar aholini ko'paytiradi va soliq to'laydi. Bezaklar soliqni oshiradi (ko'pi bilan +${BONUS_MAX}%). Yangi zavodlar va qo'ylar uchun aholi kerak.</p>`;
   return h;
 }
 function renderOrders(){
@@ -544,39 +903,33 @@ function renderOrders(){
   return h;
 }
 function renderBarn(){
-  const keys=Object.keys(S.inv).filter(k=>S.inv[k]>0);
+  const keys=Object.keys(ITEMS).filter(k=>S.inv[k]>0);
   let h=`<div class="section-h">${ic("barn",30)} Ombor — ${used()}/${S.cap}</div><div class="card">`;
   h+= keys.length? `<div class="inv">${keys.map(k=>`<div class="item" data-act="sell" data-k="${k}">${ic(k,40)}<div>${S.inv[k]}</div></div>`).join('')}</div>
         <p class="muted">Mahsulotni bosib sotish mumkin (yarim narxda). Buyurtmalar ancha foydali!</p>` : `Ombor bo'sh.`;
   h+=`</div><div class="card row"><div class="big">${ic("barn",52)}</div><div class="grow"><b>Omborni kengaytirish</b><div class="muted">+25 o'rin</div></div>
-      <button class="btn blue" data-act="upbarn">${barnUpPrice(S.cap)} ${ic("coin",18)}</button></div>
-      <div class="card muted">Yasalgan mahsulotlar: ${S.made} · <a href="#" data-act="reset">O'yinni qaytadan boshlash</a></div>`;
-  return h;
-}
-function renderShop(){
-  let h=`<div class="section-h">${ic("stall",32)} Do'kon</div>`;
-  for(const [id,B] of Object.entries(BUILDINGS)){
-    const own=S.builds[id], lock=B.lvl>S.lvl;
-    h+=`<div class="card row"><div class="big" style="${lock?'filter:grayscale(1);opacity:.6':''}">${ic(id,60)}</div><div class="grow"><b style="font-size:17px">${B.n}</b>
-        <div class="muted" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${B.recipes.map(r=>ic(r.out,20)+' '+ITEMS[r.out].n).join(' ')}</div></div>
-        ${own?`<span class="muted">Qurilgan</span>`: lock?`<span class="muted" style="display:flex;align-items:center;gap:2px">${ic("lock",18)} ${B.lvl}-daraja</span>`:
-        `<button class="btn" ${S.coins<B.cost?'disabled':''} data-act="buy" data-id="${id}">${B.cost} ${ic("coin",18)}</button>`}</div>`;
-  }
+      <button class="btn blue" data-act="upbarn">${barnUpPrice(S.cap)} ${ic("coin",18)}</button></div>`;
   return h;
 }
 
-let lastHTML="";
-const VIEWS={field:renderField,build:renderBuild,orders:renderOrders,barn:renderBarn,shop:renderShop};
-function render(){
+let lastHTML="", holdUntil=0;
+const VIEWS={field:renderField,farm:renderFarm,build:renderBuild,town:renderTown,orders:renderOrders,barn:renderBarn};
+function render(force=true){
+  if(!VIEWS[S.tab]) S.tab="field";
   $("#coins").textContent=S.coins;
   $("#lvlstar b").textContent=S.lvl;
   $("#xptxt").textContent=S.xp+"/"+xpNeed(S.lvl);
   $("#xpbar").style.width=(S.xp/xpNeed(S.lvl)*100)+"%";
   $("#barn").textContent=used()+"/"+S.cap;
   $("#barnpill").style.color = used()>=S.cap ? "var(--red)" : "";
+  $("#barnpill").style.background = S.tab==="barn" ? "#ffe9b0" : "";
   fillOrders();
   const view=$("#view"), html=VIEWS[S.tab]();
-  if(html!==lastHTML){ const sc=view.scrollTop; view.innerHTML=html; view.scrollTop=sc; lastHTML=html; }
+  // barmoq ekranga tegib turganda qayta chizmaymiz — bosish yo'qolmasin
+  if(html!==lastHTML && (force || now()>holdUntil)){
+    const sc=view.scrollTop; view.innerHTML=html; view.scrollTop=sc; lastHTML=html;
+    const tn=now(); view.querySelectorAll("[data-dur]").forEach(el=>el.style.animationDelay=-(tn % +el.dataset.dur)+"ms");
+  }
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));
   $("#obadge").hidden = !S.orders.some(o=>o.wait<=now() && has(o.need));
 }
@@ -585,19 +938,25 @@ function render(){
 $("#lvlstar").innerHTML=ic("star",30)+"<b>1</b>";
 $("#coinpill").insertAdjacentHTML("afterbegin",ic("coin",26));
 $("#barnpill").insertAdjacentHTML("afterbegin",ic("barn",26));
+$("#gear").innerHTML=ic("gear",26);
 $("#title").insertAdjacentHTML("afterbegin",ic("sun",34));
-const NAVIC={field:"sprout2",build:"bakery",orders:"truck",barn:"barn",shop:"stall"};
+const NAVIC={field:"sprout2",farm:"cow",build:"bakery",town:"house2",orders:"truck"};
 document.querySelectorAll("nav button").forEach(b=>b.insertAdjacentHTML("afterbegin",ic(NAVIC[b.dataset.tab],34)));
 
 /* bosishlar (bitta joyda) */
+document.addEventListener("pointerdown",()=>{ holdUntil=now()+450; audioInit(); });
 document.addEventListener("click",e=>{
   const nb=e.target.closest("nav button");
-  if(nb){ S.tab=nb.dataset.tab; $("#view").scrollTop=0; render(); save(); return; }
+  if(nb){ S.tab=nb.dataset.tab; snd("tap"); $("#view").scrollTop=0; render(); save(); return; }
   if(e.target.id==="modalbg") return closeModal();
   const p=e.target.closest("[data-plot]"); if(p) return tapPlot(+p.dataset.plot,p);
   const a=e.target.closest("[data-act]"); if(!a) return;
   const d=a.dataset;
   switch(d.act){
+    case "tab": S.tab=d.tab; snd("tap"); $("#view").scrollTop=0; render(); return save();
+    case "settings": snd("tap"); return settings();
+    case "togm": S.snd.m=!S.snd.m; if(S.snd.m) startMusic(); else stopMusic(); save(); return settings();
+    case "togf": S.snd.f=!S.snd.f; snd("tap"); save(); return settings();
     case "plantall": e.stopPropagation(); return plantAll(d.k);
     case "plant": return plant(+d.i,d.k);
     case "harvestall": return harvestAll();
@@ -609,18 +968,26 @@ document.addEventListener("click",e=>{
     case "sell": return sell(d.k);
     case "upbarn": return upBarn();
     case "buy": return buyBuilding(d.id);
+    case "buypen": return buyPen(d.k);
+    case "buyanimal": return buyAnimal(d.k);
+    case "animal": return tapAnimal(d.k,+d.i,a);
+    case "penall": return penAll(d.k);
+    case "lot": return tapLot(+d.i,a);
+    case "townbuild": return townBuild(+d.i,d.k);
+    case "tax": return collectTax();
+    case "expand": return expandTown();
     case "reset": e.preventDefault(); return resetGame();
-    case "doreset": S=fresh(); save(); closeModal(); return render();
+    case "doreset": S=migrate(fresh()); save(); closeModal(); return render();
     case "close": return closeModal();
   }
 });
 
 window.__g={get S(){return S},render};
-setInterval(render,1000);
+setInterval(()=>render(false),1000);
 render();
 let hi=true; try{hi=!localStorage.getItem(SAVE_KEY+"-hi"); localStorage.setItem(SAVE_KEY+"-hi",1)}catch(e){}
 if(hi){ setTimeout(()=>toast("Xush kelibsiz! Bug'doy eking "+ic("wheat",22)),300);
-  setTimeout(()=>toast("Keyin Do'kondan Novvoyxona quring "+ic("bakery",24)),2600); }
+  setTimeout(()=>toast("Keyin Zavodlar bo'limida Novvoyxona quring "+ic("bakery",24)),2600); }
 }
 </script>
 </body>
