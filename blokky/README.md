@@ -3,53 +3,79 @@
 8x8 maydonga bloklarni sudrab joylashtirib, to'lgan qator va ustunlarni tozalaydigan puzzle o'yin.
 Daromad AdMob reklamasidan keladi. **Server kerak emas**: o'yin to'liq oflayn ishlaydi.
 
-## O'yin qoidalari
-- Pastda har safar 3 ta shakl beriladi. Ularni maydonga sudrab qo'yasiz.
-- Qator yoki ustun to'lsa, u tozalanadi va ball beriladi.
-- Ketma-ket tozalashlar (combo) va maydonni to'liq tozalash qo'shimcha ball beradi.
-- Birorta shakl ham sig'masa, o'yin tugaydi.
+## Imkoniyatlar
+- Combo va maydonni to'liq tozalash bonusi
+- 💣 Bomba: 3×3 maydonni portlatadi
+- 🎁 Kunlik bonus: 7 kunlik zanjir, reklama ko'rsa ×2
+- 🔊 Ovozlar (`tool/generate_sounds.py` bilan yaratilgan), o'chirib-yoqish tugmasi
+- Ingliz, o'zbek va rus tillari (telefon tiliga qarab)
 
 ## Reklama joylari
-| Tur | Qayerda | Fayl |
-|---|---|---|
-| Banner | Ekranning pastida, doim ko'rinadi | `lib/ui/game_screen.dart` |
-| Interstitial (to'liq ekran) | Har 2 o'yindan keyin, kamida 90 soniya oralig'ida | `lib/ads/ad_manager.dart` |
-| Rewarded (mukofotli) | "Reklama ko'rib davom etish": markaz tozalanadi (har o'yinda 1 marta) | `lib/ads/ad_manager.dart` |
+| Tur | Qayerda |
+|---|---|
+| Banner | Ekranning pastida |
+| Interstitial | Har 2 o'yindan keyin, kamida 90 soniya oralig'ida |
+| Rewarded | O'yinni davom ettirish, kunlik bonusni ×2 qilish, +1 bomba |
 
-Yevropadagi foydalanuvchilar uchun GDPR rozilik oynasi (UMP) ham qo'shilgan.
+## Build (kompyuter kerak emas)
+GitHub Actions `blokky/` papkasidagi har bir o'zgarishda avtomatik ravishda:
+1. Android fayllari va ikonkani yaratadi, kodni tekshiradi, testlarni ishga tushiradi.
+2. APK (telefonda sinash uchun) va AAB (Play Market uchun) build qiladi.
+3. APK'ni emulyatorda ishga tushirib ko'radi.
 
-## Ishga tushirish
-1. [Flutter](https://docs.flutter.dev/get-started/install) va Android Studio'ni o'rnating.
-2. Platforma fayllarini yarating. Mavjud fayllar o'zgarmaydi. `uz.sizningism` o'rniga o'zingizning nomingizni yozing, chunki bu keyinchalik ilovaning Play Market ID'si bo'ladi va uni o'zgartirib bo'lmaydi:
-   ```bash
-   cd blokky
-   flutter create --org uz.sizningism --platforms android .
-   flutter pub get
-   ```
-3. Testlarni ishga tushiring: `flutter test`
-4. Telefonni ulab, o'yinni ishga tushiring: `flutter run`
+Natija: repo → **Actions** → oxirgi "Blokky APK" run → pastdagi **Artifacts**.
 
-## Play Marketga chiqarishdan oldin
-1. AdMob'da ilova va 3 ta reklama bloki yarating: Banner, Interstitial, Rewarded.
-2. `android/app/src/main/AndroidManifest.xml` faylida **App ID** ni o'zingiznikiga almashtiring.
-3. `lib/ads/ad_manager.dart` faylida `_real...` ID'larni o'zingiznikiga almashtiring va `useTestAds = false` qiling.
-4. Ilovani imzolash kalitini yarating ([qo'llanma](https://docs.flutter.dev/deployment/android#sign-the-app)), keyin build qiling:
-   ```bash
-   flutter build appbundle
-   ```
-   Natija: `build/app/outputs/bundle/release/app-release.aab`
-5. Ikon, skrinshotlar va Privacy Policy havolasini tayyorlang.
+## Play Marketga chiqarish: qadamlar ro'yxati
 
-⚠️ O'z reklamangizni hech qachon bosmang. Test qilish uchun faqat test reklamalardan foydalaning.
+### 1. Imzolash kaliti (bir marta)
+Repo → **Settings → Secrets and variables → Actions → New repository secret** orqali 2 ta secret qo'shing:
+- `BLOKKY_KEYSTORE_BASE64`: kalit faylining base64 matni
+- `BLOKKY_KEYSTORE_PASSWORD`: kalit paroli
+
+Shundan keyin har bir build'da **`blokky-playstore-aab`** artefakti chiqadi.
+⚠️ Kalit faylini va parolni xavfsiz joyda saqlang (masalan, Google Drive'da). Ularni hech kimga bermang va repoga yuklamang.
+
+### 2. AdMob
+1. admob.google.com → **Apps → Add app** → Android, "No" (hali Play Marketda emas) → nomi: Blokky.
+2. **App ID** ni oling (`ca-app-pub-...~...`).
+3. 3 ta **Ad unit** yarating: Banner, Interstitial, Rewarded. Har birining ID'sini oling (`ca-app-pub-.../...`).
+4. Bu 4 ta ID'ni menga yuboring, men kodga qo'yaman:
+   - `android/app/src/main/AndroidManifest.xml` → `APPLICATION_ID`
+   - `lib/ads/ad_manager.dart` → `_real...` qiymatlar va `useTestAds = false`
+
+### 3. Play Console
+1. play.google.com/console → ro'yxatdan o'tish ($25), shaxsni tasdiqlash.
+2. **Create app** → nomi `Blokky – Block Puzzle Game`, Game, Free.
+3. Matnlar va javoblar: `store/listing.md`.
+4. Rasmlar: `store/play_icon_512.png`, `store/feature_graphic_1024x500.png` va telefoningizdagi skrinshotlar.
+
+### 4. Yopiq test (shaxsiy akkauntlar uchun majburiy)
+**Testing → Closed testing** → AAB faylni yuklang → kamida **12 ta tester** qo'shing (ularning Gmail manzillari) → ular **14 kun** davomida o'yinni o'rnatib tursin. Shundan keyin **Production**'ga chiqarish uchun ariza berasiz.
+
+### 5. Privacy Policy sahifasi
+`privacy-policy.html` faylida `CONTACT_EMAIL` ni o'zingizning emailingizga almashtiring. Keyin uni GitHub Pages orqali joylang:
+1. Bu branch'ni `main`'ga merge qiling.
+2. Repo → **Settings → Pages** → Source: *Deploy from a branch* → `main` / `(root)` → Save.
+3. Bir necha daqiqadan keyin sahifa shu manzilda ochiladi:
+   `https://yunusboratov.github.io/portfolio/blokky/privacy-policy.html`
 
 ## Fayllar
 ```
 lib/
-  main.dart              ilovaning kirish nuqtasi
-  game/pieces.dart       shakllar (yangisini qo'shish oson)
-  game/game_logic.dart   o'yin mantiqi, Flutter'ga bog'liq emas
-  ads/ad_manager.dart    barcha reklama mantiqi
-  ui/game_screen.dart    o'yin ekrani, sudrash (drag & drop)
-  ui/widgets.dart        bloklar va ranglar
-test/                    o'yin mantiqi testlari
+  main.dart                ilovaning kirish nuqtasi
+  strings.dart             barcha yozuvlar (en/uz/ru)
+  game/pieces.dart         shakllar
+  game/game_logic.dart     o'yin mantiqi (Flutter'ga bog'liq emas)
+  game/daily_bonus.dart    kunlik bonus mantiqi
+  ads/ad_manager.dart      barcha reklama mantiqi
+  services/progress.dart   telefonda saqlanadigan ma'lumotlar
+  services/sound.dart      ovozlar
+  ui/game_screen.dart      o'yin ekrani
+  ui/daily_bonus_dialog.dart
+  ui/widgets.dart          bloklar va ranglar
+assets/                    ovozlar va ikonka
+store/                     Play Market rasmlari va matnlari
+tool/                      ovoz va rasmlarni yaratuvchi skriptlar
+test/                      testlar
+privacy-policy.html        Privacy Policy sahifasi
 ```

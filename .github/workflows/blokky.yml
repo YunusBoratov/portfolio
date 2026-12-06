@@ -38,19 +38,43 @@ jobs:
               tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
           }
           EOF
+          python3 ../.github/scripts/configure_signing.py android/app/build.gradle.kts
       - name: Kodni tekshirish va testlar
         working-directory: blokky
         run: |
           flutter pub get
+          dart run flutter_launcher_icons
           flutter analyze --no-fatal-infos
           flutter test
-      - name: APK build
+
+      - name: Imzolash kalitini tayyorlash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BLOKKY_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "BLOKKY_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Release kalit bilan imzolanadi"
+          else
+            echo "::warning::BLOKKY_KEYSTORE_BASE64 secret yo'q: build debug kalit bilan imzolanadi, Play Market uni qabul qilmaydi"
+          fi
+      - name: APK va AAB build
         working-directory: blokky
-        run: flutter build apk --release
+        env:
+          BLOKKY_KEYSTORE_PASSWORD: ${{ secrets.BLOKKY_KEYSTORE_PASSWORD }}
+        run: |
+          # Har bir build'ning versionCode'i oldingisidan katta bo'lishi shart (Play Market talabi)
+          flutter build apk --release --build-number=${{ github.run_number }}
+          flutter build appbundle --release --build-number=${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: blokky-apk
           path: blokky/build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: env.BLOKKY_KEYSTORE_PATH != ''
+        with:
+          name: blokky-playstore-aab
+          path: blokky/build/app/outputs/bundle/release/app-release.aab
 
       - name: Emulyator uchun KVM
         run: |
