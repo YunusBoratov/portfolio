@@ -12,6 +12,7 @@ sleep 30
 adb exec-out screencap -p > smoke/screen.png
 adb shell wm size > smoke/wm_size.txt
 adb logcat -d > smoke/logcat.txt
+echo "SCREENSHOT_BEGIN"; base64 -w 100 smoke/screen.png; echo "SCREENSHOT_END"
 
 if adb shell pidof "$PKG"; then
   echo "APP RUNNING"
