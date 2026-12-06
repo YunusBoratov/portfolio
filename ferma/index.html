@@ -170,7 +170,7 @@ function fresh(){
           builds:{}, orders:[], tab:"field", made:0};
 }
 function load(){ try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){return null} }
-function save(){ localStorage.setItem(SAVE_KEY, JSON.stringify(S)) }
+function save(){ try{localStorage.setItem(SAVE_KEY, JSON.stringify(S))}catch(e){} }
 
 const now = () => Date.now();
 const cnt = k => S.inv[k]||0;
@@ -413,12 +413,13 @@ $("#nav").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   S.tab=b.dataset.tab; $("#view").scrollTop=0; render(); save();
 });
-function resetGame(){ if(confirm("Barcha jarayon o'chiriladi. Ishonchingiz komilmi?")){ S=fresh(); save(); render(); } }
+function resetGame(){ openModal(`<h3>O'yinni qaytadan boshlaysizmi?</h3><p>Barcha jarayon o'chiriladi.</p><button class="btn red" onclick="S=fresh();save();closeModal();render()">Ha, o'chirish</button> <button class="btn blue" onclick="closeModal()">Yo'q</button>`); }
 
 // har soniyada yangilash (modal ochiq bo'lsa, dala qayta chizilsa ham muammo yo'q)
 setInterval(render,1000);
 render();
-if(!localStorage.getItem(SAVE_KEY+"-hi")){ localStorage.setItem(SAVE_KEY+"-hi",1);
+let hi=true; try{hi=!localStorage.getItem(SAVE_KEY+"-hi"); localStorage.setItem(SAVE_KEY+"-hi",1)}catch(e){}
+if(hi){
   setTimeout(()=>toast("Xush kelibsiz! Bug'doy eking 🌾"),300);
   setTimeout(()=>toast("Keyin Do'kondan Novvoyxona quring 🥖"),2600); }
 </script>
