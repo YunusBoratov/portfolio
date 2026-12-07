@@ -29,8 +29,10 @@ Ekinlardan iborat match-3 mini-o'yini: chiziqli donalar, bombalar va kamalaklar,
 
 ✨ XUSUSIYATLARI
 • To'liq o'zbek tilida
-• Internetsiz ishlaydi
-• Reklama yo'q, pullik xaridlar yo'q
+• Internetsiz ham o'ynasa bo'ladi
+• Majburiy reklama yo'q — faqat o'zingiz xohlasangiz, bonus uchun
+• Har kuni kunlik sovg'a
+• Pullik xaridlar yo'q
 • Qo'lda chizilgan rang-barang grafika
 • Quvnoq musiqa va ovoz effektlari
 • Ilova yopiq bo'lsa ham ekinlar o'sishda davom etadi

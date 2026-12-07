@@ -198,6 +198,26 @@
     .star{width:26px;height:26px}.star b{font-size:12px}
     .iconbtn{width:36px;height:36px}
   }
+
+  /* kunlik sovg'a va reklama */
+  .title{position:relative}
+  .giftbtn{position:absolute;right:10px;top:-4px}
+  .giftbtn .dot{position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid #fff}
+  .daily{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+  .dday{background:#fff;border:3px solid var(--wood);border-radius:14px;padding:6px 2px;text-align:center;font-size:12px;line-height:1.25;position:relative}
+  .dday b{display:block;font-size:13px}
+  .dday.d7{grid-column:span 2;background:#fff3cf}
+  .dday.got{opacity:.55}
+  .dday.got::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:40px;font-weight:800;color:var(--green)}
+  .dday.now{border-color:var(--green);background:#e5ffe0;box-shadow:0 0 0 3px #3fae5244}
+  .dday .rw{display:flex;justify-content:center;align-items:center;gap:1px;flex-wrap:wrap;min-height:34px}
+  .adov{position:fixed;inset:0;background:rgba(20,14,8,.85);z-index:50;display:grid;place-items:center;padding:16px}
+  .adbox{background:var(--cream);border:4px solid var(--wood-d);border-radius:20px;padding:18px;text-align:center;max-width:340px;width:100%;display:grid;gap:8px;justify-items:center}
+  .adbox h3{margin:0}
+  .adbar{width:100%;height:8px;background:#ead9bb;border-radius:4px;overflow:hidden}
+  .adbar i{display:block;height:100%;width:0;background:var(--blue)}
+  .adbox .btn{width:100%}
+  .slot .adx{position:absolute;top:-8px;right:-8px;background:var(--blue);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;border:2px solid #fff}
 </style>
 </head>
 <body>
@@ -439,6 +459,11 @@ const SPR = {
   gem:`<path d="M14 22 L24 9 H40 L50 22 L32 57Z" fill="#8a4fd6"/><path d="M14 22 L24 9 H40 L50 22Z" fill="#c79bff"/>
     <path d="M14 22 H50 M24 9 L28 22 L32 57 L36 22 L40 9 M28 22 L32 9 L36 22" stroke="#fff" stroke-width="1.3" opacity=".7" fill="none"/>
     <path d="M18 24 L30 50" stroke="#fff" stroke-width="2.5" opacity=".5" stroke-linecap="round"/>`,
+  adtv:`<rect x="5" y="12" width="54" height="38" rx="8" fill="url(#gBlue)" stroke="#23629f" stroke-width="2.5"/><rect x="10" y="17" width="44" height="28" rx="4" fill="#1f4f8a"/>
+    <path d="M27 23 L41 31 L27 39Z" fill="#fff"/><path d="M22 50 L18 58 M42 50 L46 58" stroke="#23629f" stroke-width="3" stroke-linecap="round"/>${HL(16,20,5,2,0)}`,
+  gift:`${SH(22)}<rect x="10" y="28" width="44" height="29" rx="3" fill="url(#gRedL)"/><rect x="6" y="20" width="52" height="11" rx="3" fill="url(#gRoofR)"/>
+    <rect x="28" y="20" width="8" height="37" fill="url(#gGold)"/><path d="M32 20 C24 6 12 10 16 17 C19 21 28 20 32 20 C36 20 45 21 48 17 C52 10 40 6 32 20Z" fill="url(#gGold)" stroke="#c99a10" stroke-width="1.5"/>
+    ${HL(16,23,5,1.6,0)}`,
   // binolar
   bakery:`${SH(26)}<rect x="10" y="28" width="44" height="29" fill="url(#gWall)"/><rect x="42" y="9" width="7" height="15" fill="#9c6534"/>
     <circle cx="46" cy="6" r="4" fill="#fff" opacity=".8"/><circle cx="51" cy="2" r="3" fill="#fff" opacity=".6"/>
@@ -527,7 +552,7 @@ function fresh(){
           builds:{}, orders:[], tab:"field", made:0};
 }
 function migrate(s){
-  s.pens=s.pens||{}; s.town=s.town||{lots:LOTS_START,b:[]}; s.snd=s.snd||{m:true,f:true}; s.m3=s.m3||{lvl:1,stars:{},lives:5,lt:0};
+  s.pens=s.pens||{}; s.town=s.town||{lots:LOTS_START,b:[]}; s.snd=s.snd||{m:true,f:true}; s.m3=s.m3||{lvl:1,stars:{},lives:5,lt:0}; s.daily=s.daily||{last:"",streak:0}; s.ads=s.ads||{day:"",n:{}};
   // eski versiyadagi Molxona va Tovuqxona endi ferma maydoniga ko'chadi
   const old={cowshed:["cow",2,"milk"],coop:["chicken",3,"egg"]};
   for(const [id,[k,n,out]] of Object.entries(old)){
@@ -570,7 +595,7 @@ function audioInit(){
       AU.sfx=AU.ctx.createGain(); AU.sfx.gain.value=.55; AU.sfx.connect(AU.ctx.destination);
       AU.mus=AU.ctx.createGain(); AU.mus.gain.value=.16; AU.mus.connect(AU.ctx.destination);
     }
-    if(AU.ctx.state==="suspended" && !document.hidden) AU.ctx.resume();
+    if(AU.ctx.state==="suspended" && !document.hidden && !adBusy) AU.ctx.resume();
     if(S.snd.m) startMusic();
   }catch(e){}
 }
@@ -705,13 +730,13 @@ function makeOrder(){
   return {need, coins:Math.round(val*1.4), xp:Math.max(2,Math.round(val/6)), wait:0};
 }
 function fillOrders(){ while(S.orders.length<ORDER_SLOTS) S.orders.push(makeOrder()); }
-function ship(i,el){
+function ship(i,el,mult=1){
   const o=S.orders[i];
   if(o.wait>now()) return;
   if(!has(o.need)) return err("Mahsulot yetmaydi");
   for(const [k,n] of Object.entries(o.need)) add(k,-n);
-  S.coins+=o.coins; snd("truck"); setTimeout(()=>snd("coin"),450);
-  float("+"+o.coins+" "+ic("coin",20),el,"#a87400"); gainXP(o.xp,el);
+  S.coins+=o.coins*mult; snd("truck"); setTimeout(()=>snd("coin"),450);
+  float("+"+o.coins*mult+" "+ic("coin",20),el,"#a87400"); gainXP(o.xp,el);
   S.orders[i]={...makeOrder(), wait:now()+8000};
   toast(ic("truck",26)+" Yuk jo'natildi!"); render(); save();
 }
@@ -1022,6 +1047,7 @@ function m3lose(){
   openModal(`<h3 style="text-align:center">Yurishlar tugadi</h3><div class="needs" style="justify-content:center;margin:8px 0">${left}</div>
     <p class="muted" style="text-align:center">Yana 5 ta yurish olib davom etasizmi?</p>
     <div class="row" style="justify-content:center;flex-wrap:wrap">
+      ${M.adUsed?"":adBtn("admoves","Reklama: +5 yurish","moves")}
       <button class="btn gold" ${S.coins<60?'disabled':''} data-act="m3more">+5 yurish · 60 ${ic("coin",18)}</button>
       <button class="btn blue" data-act="m3exit">Chiqish</button></div>`);
 }
@@ -1038,7 +1064,7 @@ function renderGame(){
   let h=`<div class="section-h">${ic("gem",30)} Hosil bayrami</div>
     <div class="card row" style="flex-wrap:wrap"><div class="hearts">${[0,1,2,3,4].map(i=>`<span style="${i<m.lives?'':'filter:grayscale(1);opacity:.35'}">${ic("heart",30)}</span>`).join("")}</div>
       <div class="grow muted" style="white-space:nowrap">${m.lives<M3_MAXL?"Keyingi hayot: <b>"+fmt((m.lt+M3_REGEN-now())/1000)+"</b>":"Hayotlar to'liq"}</div>
-      ${m.lives<M3_MAXL?`<button class="btn gold" style="width:100%" data-act="m3refill">Hayotni to'ldirish · 100 ${ic("coin",16)}</button>`:""}</div>
+      ${m.lives<M3_MAXL?`<div style="display:grid;gap:6px;width:100%">${adBtn("adlife","Reklama ko'rib +1 hayot","life")}<button class="btn gold" data-act="m3refill">Hayotni to'ldirish · 100 ${ic("coin",16)}</button></div>`:""}</div>
     <div class="card"><div class="row"><div class="big">${ic("rainbow",56)}</div><div class="grow"><b style="font-size:20px">${m.lvl}-daraja</b>
       <div class="needs" style="margin:4px 0">${Object.entries(L.goals).map(([k,v])=>`<span class="goal">${ic(k==="crate"?"crate":k,24)} ${v}</span>`).join("")}</div>
       <div class="muted">${L.moves} ta yurish</div></div></div>
@@ -1055,6 +1081,127 @@ function renderGame(){
     Mukofot: tanga, tajriba va yig'ilgan hosilning bir qismi omborga.</div>`;
   return h;
 }
+
+
+/* ================= REKLAMA (faqat o'yinchi o'zi tanlaganda, mukofot evaziga) ================= */
+// Kunlik limitlar: o'yin reklamaga aylanib ketmasin
+const AD_LIMITS={moves:3, life:5, order:8, speed:10, daily:1};
+const pad2=n=>String(n).padStart(2,"0");
+const dstr=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+const today=()=>dstr(new Date());
+const yesterday=()=>{ const d=new Date(); d.setDate(d.getDate()-1); return dstr(d); };
+function adLeft(k){ if(S.ads.day!==today()) S.ads={day:today(),n:{}}; return AD_LIMITS[k]-(S.ads.n[k]||0); }
+const adReqs={}; let adSeq=0, adBusy=false;
+window.__adResult=(id,r)=>{ const f=adReqs[id]; delete adReqs[id]; if(f) f(r); };
+const nativeAds=()=>!!(window.AndroidAds && AndroidAds.showRewarded);
+function showRewarded(k){
+  return new Promise(res=>{
+    if(adBusy) return res(false);
+    if(adLeft(k)<=0){ err("Bugungi reklama limiti tugadi"); return res(false); }
+    adBusy=true;
+    try{ AU.ctx && AU.ctx.suspend(); }catch(e){}
+    const done=r=>{
+      adBusy=false;
+      try{ if(AU.ctx && !document.hidden) AU.ctx.resume(); }catch(e){}
+      if(r==="rewarded"){ S.ads.n[k]=(S.ads.n[k]||0)+1; save(); snd("level"); res(true); }
+      else { if(r==="unavailable") err("Reklama hozir tayyor emas — birozdan keyin urinib ko'ring"); res(false); }
+    };
+    if(nativeAds()){
+      const id="a"+(++adSeq); adReqs[id]=done;
+      try{ AndroidAds.showRewarded(id); }catch(e){ delete adReqs[id]; done("unavailable"); }
+    } else mockAd(done);
+  });
+}
+// Brauzerda (va sinovda) haqiqiy reklama o'rniga 5 soniyalik namuna
+function mockAd(done){
+  const o=document.createElement("div"); o.className="adov";
+  o.innerHTML=`<div class="adbox"><div class="muted">Sinov reklamasi</div>${ic("adtv",80)}<h3>Bu yerda reklama bo'ladi</h3>
+    <p class="muted" style="margin:0">Ilovada shu joyda reklama videosi chiqadi.</p><div class="adbar"><i></i></div>
+    <button class="btn" data-ok disabled>Kuting… <b>5</b></button><button class="btn red" data-x>Yopish (mukofotsiz)</button></div>`;
+  document.body.append(o);
+  const ok=o.querySelector("[data-ok]"), bar=o.querySelector(".adbar i"); let t=5;
+  bar.style.transition="width 5s linear"; requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width="100%"));
+  const iv=setInterval(()=>{ t--; if(t>0) ok.querySelector("b").textContent=t;
+    else { clearInterval(iv); ok.disabled=false; ok.innerHTML=ic("gift",22)+" Mukofotni olish"; } },1000);
+  const fin=r=>{ clearInterval(iv); o.remove(); done(r); };
+  ok.addEventListener("click",e=>{ e.stopPropagation(); fin("rewarded"); });
+  o.querySelector("[data-x]").addEventListener("click",e=>{ e.stopPropagation(); fin("closed"); });
+}
+const adBtn=(act,label,k,attrs="",cls="blue")=>adLeft(k)>0?`<button class="btn ${cls}" data-act="${act}" ${attrs}>${ic("adtv",22)} ${label}</button>`:"";
+
+async function adMoves(){
+  if(!M||M.adUsed) return;
+  if(await showRewarded("moves")){ if(!M) return; M.adUsed=true; M.moves+=5; M.over=false; closeModal(); hud(); toast(ic("adtv",22)+" +5 yurish!"); }
+}
+async function adLife(){
+  syncLives(); if(S.m3.lives>=M3_MAXL) return;
+  if(await showRewarded("life")){ S.m3.lives=Math.min(M3_MAXL,S.m3.lives+1); toast(ic("heart",22)+" +1 hayot"); render(); save(); }
+}
+async function adShip(i,el){
+  const o=S.orders[i]; if(!o||o.wait>now()||!has(o.need)) return err("Mahsulot yetmaydi");
+  if(await showRewarded("order")) ship(i,el,2);
+}
+async function adSpeed(id){
+  const b=S.builds[id], j=b&&b.q[0]; if(!j||j.end<=now()) return;
+  if(await showRewarded("speed")){ const d=j.end-now(); if(d>0) b.q.forEach(x=>x.end-=d); toast(ic(BUILDINGS[id].recipes[j.r].out,24)+" tayyor!"); render(); save(); }
+}
+async function adGrow(){
+  const t=now(); if(!S.plots.some(p=>p.c && t<p.s+CROPS[p.c].t*1000)) return;
+  if(await showRewarded("speed")){ const t2=now(); S.plots.forEach(p=>{ if(p.c) p.s=Math.min(p.s,t2-CROPS[p.c].t*1000); }); toast(ic("sprout2",22)+" Hamma ekin pishdi!"); render(); save(); }
+}
+
+/* ================= KUNLIK SOVG'A (7 kunlik zanjir) ================= */
+const DAILY=[
+  {coins:50}, {coins:30,items:{feed:3}}, {coins:40,lives:true}, {coins:80},
+  {coins:40,items:{bread:3,milk:2}}, {coins:120,items:{egg:3}}, {coins:250,lives:true,items:{cheese:2}},
+];
+const dailyMul=()=>1+Math.floor(S.lvl/5)*.5;   // daraja oshgani sari sovg'a ham kattalashadi
+function dailyState(){
+  if(S.daily.last===today()) return {claimed:true, day:S.daily.streak};
+  return {claimed:false, day: S.daily.last===yesterday() ? S.daily.streak%7+1 : 1};
+}
+function dailyRewardHTML(R,size=24){
+  let h=`<span class="goal">${ic("coin",size)} ${Math.round(R.coins*dailyMul())}</span>`;
+  for(const [k,n] of Object.entries(R.items||{})) h+=`<span class="goal">${ic(k,size)} ${n}</span>`;
+  if(R.lives) h+=`<span class="goal">${ic("heart",size)} max</span>`;
+  return h;
+}
+function dailyModal(){
+  const st=dailyState();
+  let h=`<h3 style="display:flex;align-items:center;gap:8px">${ic("gift",36)} Kunlik sovg'a</h3>
+    <p class="muted" style="margin:0">Har kuni kiring — sovg'a kattalashib boradi. Bir kun o'tkazib yuborsangiz, 1-kundan boshlanadi.</p><div class="daily">`;
+  DAILY.forEach((R,i)=>{
+    const d=i+1, got=st.claimed? d<=st.day : d<st.day, cur=!st.claimed && d===st.day;
+    h+=`<div class="dday ${d===7?'d7':''} ${got?'got':''} ${cur?'now':''}"><b>${d}-kun</b><div class="rw">${ic("coin",d===7?30:22)}${Object.keys(R.items||{}).map(k=>ic(k,22)).join("")}${R.lives?ic("heart",20):""}</div>
+      <small>${Math.round(R.coins*dailyMul())} tanga</small></div>`;
+  });
+  h+=`</div>`;
+  if(st.claimed){
+    const m=new Date(); m.setHours(24,0,0,0);
+    h+=`<p style="text-align:center"><b>Bugungi sovg'a olindi!</b><br><span class="muted">Keyingisi ${fmt((m-new Date())/1000)} dan keyin</span></p>
+      <button class="btn blue" style="width:100%" data-act="close">Yopish</button>`;
+  } else {
+    h+=`<div class="needs" style="justify-content:center;margin-bottom:10px">${dailyRewardHTML(DAILY[st.day-1])}</div>
+      <div style="display:grid;gap:8px">${adBtn("daily2","Reklama ko'rib ×2 olish","daily","","gold")}
+      <button class="btn" data-act="daily1">Olish</button></div>`;
+  }
+  openModal(h);
+}
+function claimDaily(mult){
+  const st=dailyState(); if(st.claimed) return;
+  const R=DAILY[st.day-1]; S.daily={last:today(),streak:st.day};
+  let c=Math.round(R.coins*dailyMul())*mult, extra=0;
+  for(const [k,n] of Object.entries(R.items||{})){
+    const q=n*mult, fit=Math.min(q,Math.max(0,S.cap-used())); if(fit) add(k,fit);
+    extra+=(q-fit)*ITEMS[k].p;   // omborga sig'magani tangaga aylanadi
+  }
+  c+=extra; S.coins+=c;
+  if(R.lives){ S.m3.lives=M3_MAXL; S.m3.lt=now(); }
+  snd("level"); closeModal();
+  toast(ic("gift",26)+" "+st.day+"-kun sovg'asi"+(mult>1?" ×2":"")+": +"+c+" "+ic("coin",18));
+  render(); save();
+}
+async function claimDaily2(){ if(dailyState().claimed) return; if(await showRewarded("daily")) claimDaily(2); }
 
 /* ================= KO'RINISH ================= */
 const $=s=>document.querySelector(s);
@@ -1096,6 +1243,8 @@ function settings(){
     <div class="setrow">${ic("note",30)}<b class="grow">Musiqa</b><button class="tog ${S.snd.m?'on':''}" data-act="togm" aria-label="Musiqa"></button></div>
     <div class="setrow">${ic("speaker",30)}<b class="grow">Ovoz effektlari</b><button class="tog ${S.snd.f?'on':''}" data-act="togf" aria-label="Ovozlar"></button></div>
     <p class="muted">Yasalgan mahsulotlar: ${S.made} · Aholi: ${pop()}</p>
+    ${window.AndroidAds && AndroidAds.privacyOptionsRequired && AndroidAds.privacyOptionsRequired() ? `<button class="btn blue" style="margin-bottom:8px" data-act="adprivacy">Reklama maxfiylik sozlamalari</button><br>`:""}
+    <p><a href="maxfiylik.html">Maxfiylik siyosati</a></p>
     <button class="btn red" data-act="reset">O'yinni qaytadan boshlash</button>`);
 }
 function resetGame(){ openModal(`<h3>O'yinni qaytadan boshlaysizmi?</h3><p>Barcha jarayon o'chiriladi.</p>
@@ -1113,7 +1262,9 @@ function renderField(){
   });
   if(S.plots.length<MAX_PLOTS)
     h+=`<div class="plot locked" data-act="buyplot">Yangi dala<br>${plotPrice(S.plots.length)} ${ic("coin",15)}</div>`;
-  h+=`</div><p class="muted" style="color:#fff;text-shadow:0 1px 0 #3f7a2b">Bo'sh dalani bosing — ekin tanlang. Pishgan ekinni bosib yig'ing (har biri ×2).</p>`;
+  h+=`</div>`;
+  if(S.plots.some(p=>p.c && t<p.s+CROPS[p.c].t*1000)) h+=`<div style="margin-top:8px">${adBtn("adgrow","Reklama ko'rib hamma ekinni pishirish","speed",'style="width:100%"')}</div>`;
+  h+=`<p class="muted" style="color:#fff;text-shadow:0 1px 0 #3f7a2b">Bo'sh dalani bosing — ekin tanlang. Pishgan ekinni bosib yig'ing (har biri ×2).</p>`;
   return h;
 }
 function renderFarm(){
@@ -1160,6 +1311,7 @@ function renderBuild(){
       if(!j){ h+=`<div class="slot"></div>`; continue; }
       const r=B.recipes[j.r], done=j.end<=t;
       h+= done && s===0 ? `<div class="slot done" data-dur="1000" data-act="collect" data-id="${id}">${ic(r.out,34)}<small>Olish</small></div>`
+          : s===0 && adLeft("speed")>0 ? `<div class="slot" data-act="adspeed" data-id="${id}" style="cursor:pointer">${ic(r.out,30)}<small>${fmt((j.end-t)/1000)}</small><span class="adx">${ic("adtv",14)}</span></div>`
           : `<div class="slot">${ic(r.out,30)}<small>${done?'✓':fmt((j.end-t)/1000)}</small></div>`;
     }
     h+=`</div></div></div><div class="recipes">`;
@@ -1209,6 +1361,7 @@ function renderOrders(){
     h+=`</div><div class="muted" style="margin-top:4px;display:flex;align-items:center;gap:3px;flex-wrap:wrap">Mukofot: <b>${o.coins}</b>${ic("coin",16)} <b>${o.xp}</b>${ic("star",16)}</div></div>
         <div style="display:flex;flex-direction:column;gap:6px">
         <button class="btn" ${ok?'':'disabled'} data-act="ship" data-i="${i}">Jo'natish</button>
+        ${ok?adBtn("adship","×2","order",`data-i="${i}" aria-label="Reklama ko'rib ikki baravar mukofot"`):""}
         <button class="btn red" data-act="skip" data-i="${i}" aria-label="Bekor qilish">${ic("trash",22)}</button></div></div>`;
   });
   return h;
@@ -1245,6 +1398,7 @@ function render(force=true){
   }
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));
   $("#obadge").hidden = !S.orders.some(o=>o.wait<=now() && has(o.need));
+  $("#giftdot").hidden = dailyState().claimed;
 }
 
 /* statik joylarga rasmlarni qo'yish */
@@ -1253,6 +1407,7 @@ $("#coinpill").insertAdjacentHTML("afterbegin",ic("coin",26));
 $("#barnpill").insertAdjacentHTML("afterbegin",ic("barn",26));
 $("#gear").innerHTML=ic("gear",26);
 $("#title").insertAdjacentHTML("afterbegin",ic("sun",34));
+$("#title").insertAdjacentHTML("beforeend",`<button class="iconbtn giftbtn" data-act="daily" aria-label="Kunlik sovg'a">${ic("gift",28)}<span class="dot" id="giftdot" hidden></span></button>`);
 const NAVIC={field:"sprout2",farm:"cow",build:"bakery",town:"house2",orders:"truck",game:"gem"};
 document.querySelectorAll("nav button").forEach(b=>b.insertAdjacentHTML("afterbegin",ic(NAVIC[b.dataset.tab],34)));
 
@@ -1292,6 +1447,15 @@ document.addEventListener("click",e=>{
     case "reset": e.preventDefault(); return resetGame();
     case "doreset": S=migrate(fresh()); save(); closeModal(); return render();
     case "close": return closeModal();
+    case "daily": snd("tap"); return dailyModal();
+    case "daily1": return claimDaily(1);
+    case "daily2": return claimDaily2();
+    case "admoves": return adMoves();
+    case "adlife": return adLife();
+    case "adship": return adShip(+d.i,a);
+    case "adspeed": return adSpeed(d.id);
+    case "adgrow": return adGrow();
+    case "adprivacy": try{ AndroidAds.showPrivacyOptions(); }catch(_){} return;
     case "m3play": return m3start(+d.n);
     case "m3exit": return m3exit();
     case "m3quit": return m3quit();
@@ -1313,6 +1477,8 @@ window.__g={get S(){return S},render,get M(){return M},trySwap,findRuns:()=>find
 setInterval(()=>render(false),1000);
 render();
 let hi=true; try{hi=!localStorage.getItem(SAVE_KEY+"-hi"); localStorage.setItem(SAVE_KEY+"-hi",1)}catch(e){}
+// kunlik sovg'a tayyor bo'lsa, o'yin ochilganda o'zi ko'rinadi
+setTimeout(()=>{ if(!dailyState().claimed && !$("#modalbg").classList.contains("show") && !M) dailyModal(); }, hi?5200:700);
 if(hi){ setTimeout(()=>toast("Xush kelibsiz! Bug'doy eking "+ic("wheat",22)),300);
   setTimeout(()=>toast("Keyin Zavodlar bo'limida Novvoyxona quring "+ic("bakery",24)),2600); }
 }

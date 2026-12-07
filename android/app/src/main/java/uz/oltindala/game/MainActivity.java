@@ -25,7 +25,7 @@ import androidx.webkit.WebViewAssetLoader;
 
 /**
  * Oltin Dala — o'yin ilova ichidagi fayllardan (assets) WebView orqali ochiladi.
- * Internet kerak emas: sahifa https://appassets.androidplatform.net/assets/ manzilidan
+ * O'yinning o'zi internetsiz ishlaydi (internet faqat reklama uchun): sahifa https://appassets.androidplatform.net/assets/ manzilidan
  * WebViewAssetLoader yordamida beriladi, shuning uchun localStorage (saqlash) barqaror ishlaydi.
  */
 public class MainActivity extends Activity {
@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private View navBarBg;
     private Object backCallback;
+    private AdsBridge ads;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,8 +113,13 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Mukofotli reklama ko'prigi (o'yindagi "Reklama ko'rib ..." tugmalari uchun)
+        ads = new AdsBridge(this, web);
+        web.addJavascriptInterface(ads, "AndroidAds");
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
+        ads.start();
 
         if (Build.VERSION.SDK_INT >= 33) {
             OnBackInvokedCallback cb = this::handleBack;
@@ -125,7 +131,9 @@ public class MainActivity extends Activity {
     /** Orqaga tugmasi: avval o'yin ichida (oynani yopish, Dalaga qaytish), keyin ilovani fonga yuborish. */
     private void handleBack() {
         web.evaluateJavascript("(window.onAndroidBack && window.onAndroidBack()) ? 1 : 0", value -> {
-            if (!"1".equals(value)) moveTaskToBack(true);
+            if ("1".equals(value)) return;
+            if (web.canGoBack()) web.goBack();          // masalan, maxfiylik sahifasidan o'yinga qaytish
+            else moveTaskToBack(true);
         });
     }
 

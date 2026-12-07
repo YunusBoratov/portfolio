@@ -12,6 +12,14 @@ val keyProps = Properties().apply {
 fun keyProp(name: String, env: String): String? = keyProps.getProperty(name) ?: System.getenv(env)
 val storeFilePath = keyProp("storeFile", "ANDROID_KEYSTORE_FILE")
 
+// AdMob identifikatorlari: android/gradle.properties dagi admobAppId va admobRewardedId.
+// Hozircha Google'ning rasmiy SINOV identifikatorlari — ular bilan daromad bo'lmaydi.
+val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
+val admobTestRewardedId = "ca-app-pub-3940256099942544/5224354917"
+val admobAppId = (findProperty("admobAppId") as String?)?.takeIf { it.isNotBlank() } ?: admobTestAppId
+val admobRewardedId = (findProperty("admobRewardedId") as String?)?.takeIf { it.isNotBlank() } ?: admobTestRewardedId
+if (admobAppId == admobTestAppId) logger.warn("DIQQAT: AdMob sinov identifikatorlari ishlatilmoqda — Play'ga chiqarishdan oldin haqiqiylarini qo'ying (android/gradle.properties).")
+
 android {
     namespace = "uz.oltindala.game"
     compileSdk = 36
@@ -20,8 +28,10 @@ android {
         applicationId = "uz.oltindala.game"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+        manifestPlaceholders["admobAppId"] = admobAppId
+        buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobRewardedId\"")
     }
 
     signingConfigs {
@@ -44,6 +54,10 @@ android {
         }
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -59,4 +73,6 @@ android {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.18.0")
+    implementation("com.google.android.gms:play-services-ads:25.5.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.2.0")
 }
