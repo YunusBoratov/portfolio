@@ -37,6 +37,7 @@
         <div class="coins">🪙 <span class="coinCount">0</span></div>
       </div>
     </header>
+    <div id="timer" class="timer" hidden><div id="timerFill" class="timer-fill"></div><span id="timerText"></span></div>
     <div id="gridWrap"><div id="grid"></div></div>
     <div id="preview"></div>
     <div id="toast"></div>
@@ -55,6 +56,19 @@
       <div id="winTitle" class="win-title"></div>
       <div id="winReward" class="win-reward"></div>
       <button id="nextBtn" class="big-btn"></button>
+    </div>
+  </div>
+
+  <!-- Vaqt tugadi -->
+  <div id="timeModal" class="modal">
+    <div class="modal-card">
+      <div class="win-title">⏰</div>
+      <div id="timeTitle" class="win-title small"></div>
+      <div class="modal-col">
+        <button id="timeAdBtn" class="big-btn small-btn"></button>
+        <button id="timeRestartBtn" class="pill dark wide"></button>
+      </div>
+      <p id="timeNote" class="time-note"></p>
     </div>
   </div>
 

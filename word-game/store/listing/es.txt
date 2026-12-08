@@ -14,7 +14,9 @@ CÓMO JUGAR
 • ¿Atascado? Usa una pista para revelar una letra o mezcla las letras
 
 CARACTERÍSTICAS
-• Más de 170 niveles, de fáciles a difíciles
+• Niveles sin fin: cada uno es más difícil que el anterior
+• Contra el reloj: desde el nivel 7, encuentra todas las palabras antes de que se acabe el tiempo
+• Palabras nuevas cada vez: al empezar de nuevo, los retos no se repiten
 • Premio diario: vuelve cada día y gana más
 • Reto del día: un nuevo desafío cada día
 • 9 idiomas: español, inglés, uzbeko, ruso, turco, alemán, francés, portugués e indonesio

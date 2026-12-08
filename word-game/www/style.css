@@ -132,3 +132,20 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .modal-row { display: flex; gap: 12px; justify-content: center; align-items: center; }
 .pill.dark { background: #dfe5f3; color: #2d4a8a; font-weight: 700; }
 .big-btn.small-btn { min-width: 0; font-size: 20px; padding: 12px 22px; }
+
+/* Taymer */
+.timer {
+  position: relative; width: calc(100% - 28px); max-width: 532px; height: 26px; border-radius: 13px;
+  background: rgba(0,0,0,.28); overflow: hidden; flex: 0 0 auto;
+}
+.timer[hidden] { display: none; }
+.timer-fill { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(90deg, #5fd38d, #ffcf4a); transition: width .2s linear; }
+.timer span { position: relative; display: block; text-align: center; line-height: 26px; font-weight: 800; font-size: 15px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.timer.low .timer-fill { background: #ff5c5c; }
+.timer.low { animation: pulse .5s infinite alternate; }
+@keyframes pulse { to { transform: scale(1.03); } }
+
+.modal-col { display: flex; flex-direction: column; gap: 12px; align-items: stretch; margin-top: 6px; }
+.pill.wide { justify-content: center; padding: 14px 20px; font-size: 18px; }
+.time-note { font-size: 14px; opacity: .7; margin: 14px 0 0; }
+.big-btn[hidden] { display: none; }

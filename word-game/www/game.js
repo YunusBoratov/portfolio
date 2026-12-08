@@ -2,6 +2,8 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const HINT_COST = 25, WIN_REWARD = 10, BONUS_REWARD = 5, AD_REWARD = 25, DAILY_PUZZLE_REWARD = 50;
+  const TIMER_FROM = 7;       // shu darajadan boshlab vaqt bor
+  const AD_EXTRA_SECONDS = 10; // reklama ko'rsa qo'shiladigan vaqt
   const DAILY_BONUS = [20, 30, 40, 50, 60, 80, 100];
 
   // ---------- Saqlash ----------
@@ -17,18 +19,31 @@
     coins: 100,
     sound: true,
     adsRemoved: false,
-    progress: {},      // til -> daraja indeksi
+    progress: {},      // til -> yechilgan darajalar soni (cheksiz)
+    used: {},          // til -> tushgan jumboqlar (takrorlanmasligi uchun)
+    recentWords: {},   // til -> yaqinda chiqqan so'zlar
     current: null,     // joriy daraja holati (topilgan so'zlar, ochilgan kataklar)
     dailyBonus: { last: null, streak: 0 },
     dailyPuzzle: {}    // til -> oxirgi yechilgan sana
   }, store.load());
   if (!window.LEVELS[state.lang]) state.lang = "en";
+  if (state.current && !state.current.sig) state.current = null; // eski versiyadan qolgan holat
 
   const t = key => (window.I18N[state.lang] || window.I18N.en)[key];
-  const levels = () => window.LEVELS[state.lang];
-  const levelIndex = () => state.progress[state.lang] || 0;
-  const levelWords = l => (Array.isArray(l) ? l : l.w);
-  const levelExtra = l => (Array.isArray(l) ? [] : l.b || []);
+  const levelNumber = () => (state.progress[state.lang] || 0) + 1;
+
+  // Jumboqlar hovuzi: { words, extra, sig, k (harflar soni) }
+  const pools = {};
+  function pool() {
+    if (!pools[state.lang]) {
+      pools[state.lang] = window.LEVELS[state.lang].map(l => {
+        const words = Array.isArray(l) ? l : l.w;
+        const letters = window.Layout.wheelLetters(words);
+        return { words, extra: Array.isArray(l) ? [] : l.b || [], k: letters.length, sig: letters.slice().sort().join("") };
+      });
+    }
+    return pools[state.lang];
+  }
 
   function dateKey(d) {
     d = d || new Date();
@@ -40,10 +55,55 @@
     for (const ch of str) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
     return h >>> 0;
   }
-  // Kun so'zi: o'rtacha va qiyin darajalardan sanaga bog'liq tanlov
-  function dailyIndex() {
-    const n = levels().length, from = Math.floor(n * 0.3);
-    return from + (hash(dateKey() + state.lang) % (n - from));
+  // ---------- Qiyinlik ----------
+  // Har bir daraja oldingisidan qiyinroq: harflar ko'payadi, so'zlar ko'payadi, vaqt qisqaradi.
+  function difficulty(n) {
+    const letters = n <= 2 ? [3] : n <= 5 ? [4] : n <= 10 ? [5] : n <= 18 ? [6] : n <= 30 ? [7] : [7, 8];
+    const targetWords = Math.min(9, 2 + Math.floor(n / 3));
+    // Vaqt: 7-darajada 30 soniya asos, har 5 darajada 1 soniya kamayadi (eng kami 20)
+    const baseSeconds = n >= TIMER_FROM ? Math.max(20, 30 - Math.floor((n - TIMER_FROM) / 5)) : 0;
+    return { letters, targetWords, baseSeconds };
+  }
+  // Har bir so'z uchun qo'shimcha vaqt (3 tadan ortiq so'z bo'lsa, har biriga +3 s)
+  const levelSeconds = (n, wordCount) => {
+    const d = difficulty(n);
+    return d.baseSeconds ? d.baseSeconds + 3 * Math.max(0, wordCount - 3) : 0;
+  };
+
+  // Daraja uchun jumboq tanlash: tushmaganlaridan, yaqinda chiqqan so'zlar eng kam bo'lganini
+  function pickPuzzle(n, excludeSig) {
+    const d = difficulty(n), all = pool();
+    let cands = all.filter(p => d.letters.includes(p.k));
+    for (let k = Math.min(...d.letters) - 1; cands.length < 12 && k >= 3; k--) cands = cands.concat(all.filter(p => p.k === k));
+    const used = new Set(state.used[state.lang] || []);
+    let fresh = cands.filter(p => !used.has(p.sig) && p.sig !== excludeSig);
+    if (!fresh.length) {
+      // Bu bosqichdagi hamma jumboq tushgan: ro'yxatni yangilaymiz
+      const sigs = new Set(cands.map(p => p.sig));
+      state.used[state.lang] = (state.used[state.lang] || []).filter(sig => !sigs.has(sig));
+      fresh = cands.filter(p => p.sig !== excludeSig);
+      if (!fresh.length) fresh = cands;
+    }
+    const recent = new Set(state.recentWords[state.lang] || []);
+    let best = null, bestScore = Infinity;
+    for (const p of fresh) {
+      const overlap = p.words.filter(w => recent.has(w)).length;
+      const score = Math.abs(p.words.length - d.targetWords) * 2 + overlap * 1.5 + Math.random() * 2;
+      if (score < bestScore) { best = p; bestScore = score; }
+    }
+    return best;
+  }
+  function markUsed(p) {
+    const u = state.used[state.lang] = state.used[state.lang] || [];
+    if (!u.includes(p.sig)) u.push(p.sig);
+    const r = (state.recentWords[state.lang] || []).concat(p.words);
+    state.recentWords[state.lang] = r.slice(-60);
+  }
+  // Kun so'zi: uzunroq jumboqlardan sanaga bog'liq tanlov (vaqtsiz)
+  function dailyPuzzle() {
+    const all = pool(), big = all.filter(p => p.k >= 6);
+    const list = big.length ? big : all;
+    return list[hash(dateKey() + state.lang) % list.length];
   }
 
   // ---------- Ovoz ----------
@@ -88,7 +148,7 @@
     const doneToday = state.dailyPuzzle[state.lang] === dateKey();
     $("dailyState").textContent = doneToday ? "✓" : "+50 🪙";
     $("dailyBtn").classList.toggle("done", doneToday);
-    $("playLevel").textContent = levelIndex() < levels().length ? `${t("level")} ${levelIndex() + 1}` : "✓";
+    $("playLevel").textContent = `${t("level")} ${levelNumber()}`;
     $("soundBtn").textContent = state.sound ? "🔊" : "🔇";
     updateCoins();
   }
@@ -102,10 +162,7 @@
   sel.value = state.lang;
   sel.onchange = () => { state.lang = sel.value; state.current = null; store.save(); renderHome(); };
   $("soundBtn").onclick = () => { state.sound = !state.sound; store.save(); renderHome(); };
-  $("playBtn").onclick = () => {
-    if (levelIndex() >= levels().length) { toast(t("done"), 2500); return; }
-    show("game"); startLevel("main");
-  };
+  $("playBtn").onclick = () => { show("game"); startLevel("main"); };
   $("dailyBtn").onclick = () => {
     if (state.dailyPuzzle[state.lang] === dateKey()) { toast(t("dailyDone"), 2000); return; }
     show("game"); startLevel("daily");
@@ -114,7 +171,11 @@
     if (window.Ads.available) { e.preventDefault(); window.Ads.privacyOptions(); }
   };
   $("backBtn").onclick = goHome;
-  function goHome() { $("winModal").classList.remove("show"); renderHome(); show("home"); }
+  function goHome() {
+    pauseTimer();
+    document.querySelectorAll(".modal.show").forEach(m => m.classList.remove("show"));
+    renderHome(); show("home");
+  }
 
   // ---------- Kunlik bonus ----------
   function checkDailyBonus() {
@@ -135,37 +196,106 @@
   }
 
   // ---------- Daraja ----------
-  let level; // { mode, idx, words, layout, letters, found:Set, opened:Set, bonus:Set }
-  function startLevel(mode) {
-    const idx = mode === "daily" ? dailyIndex() : levelIndex();
-    const data = levels()[idx];
-    const words = levelWords(data);
-    const layout = window.Layout.generate(words, idx + 1);
-    const key = mode === "daily" ? "daily:" + dateKey() : "main";
-    let cur = state.current;
-    if (!cur || cur.lang !== state.lang || cur.idx !== idx || cur.key !== key) {
-      cur = state.current = { lang: state.lang, idx, key, found: [], opened: [], bonus: [] };
+  let level; // { mode, n, puzzle, words, layout, letters, found:Set, opened:Set, bonus:Set, seconds }
+  // forceNew: qaytadan boshlashda boshqa so'zlar bilan yangi jumboq
+  function startLevel(mode, forceNew) {
+    const n = levelNumber();
+    const key = mode === "daily" ? "daily:" + dateKey() : "main:" + n;
+    let cur = state.current, puzzle = null;
+    if (!forceNew && cur && cur.lang === state.lang && cur.key === key) puzzle = pool().find(p => p.sig === cur.sig);
+    if (!puzzle) {
+      puzzle = mode === "daily" ? dailyPuzzle() : pickPuzzle(n, cur && cur.sig);
+      if (mode === "main") markUsed(puzzle);
+      const seconds = mode === "main" ? levelSeconds(n, window.Layout.generate(puzzle.words, 1).words.length) : 0;
+      cur = state.current = { lang: state.lang, key, sig: puzzle.sig, found: [], opened: [], bonus: [], timeLeft: seconds };
       store.save();
     }
+    const layout = window.Layout.generate(puzzle.words, 1);
     level = {
-      mode, idx, words, layout,
-      extra: layout.bonus.concat(levelExtra(data)),
-      letters: shuffle(window.Layout.wheelLetters(words)),
+      mode, n, puzzle, words: puzzle.words, layout,
+      seconds: mode === "main" ? levelSeconds(n, layout.words.length) : 0,
+      extra: layout.bonus.concat(puzzle.extra),
+      letters: shuffle(window.Layout.wheelLetters(puzzle.words)),
       found: new Set(cur.found), opened: new Set(cur.opened), bonus: new Set(cur.bonus)
     };
-    $("levelTitle").textContent = mode === "daily" ? "⭐ " + t("dailyPuzzle") : `${t("level")} ${idx + 1}`;
+    $("levelTitle").textContent = mode === "daily" ? "⭐ " + t("dailyPuzzle") : `${t("level")} ${n}`;
     $("hintBtn").setAttribute("aria-label", t("hint"));
     $("shuffleBtn").setAttribute("aria-label", t("shuffle"));
     renderGrid();
     renderWheel();
     updateCoins();
     updateAdButton();
+    startTimer(level.seconds, cur.timeLeft);
+    // Vaqt tugagan paytda ilova yopilgan bo'lsa, qayta ochilganda ham vaqt tugagan holatda qoladi
+    if (level.seconds && cur.timeLeft <= 0) { timer.left = 0; setTimeout(timeUp, 300); }
   }
 
   function persist() {
-    Object.assign(state.current, { found: [...level.found], opened: [...level.opened], bonus: [...level.bonus] });
+    if (!state.current || !level) return;
+    Object.assign(state.current, { found: [...level.found], opened: [...level.opened], bonus: [...level.bonus], timeLeft: timer.left });
     store.save();
   }
+
+  // ---------- Taymer ----------
+  const timer = { total: 0, left: 0, active: false, last: 0, warned: 0 };
+  function startTimer(total, left) {
+    timer.total = total;
+    timer.left = total ? Math.min(total, left > 0 ? left : left === 0 ? 0 : total) : 0;
+    timer.active = total > 0;
+    timer.last = performance.now();
+    $("timer").hidden = !timer.active;
+    drawTimer();
+  }
+  function pauseTimer() { if (timer.active) persist(); timer.active = false; }
+  function resumeTimer() { if (timer.total && timer.left > 0) { timer.active = true; timer.last = performance.now(); } }
+  function drawTimer() {
+    if (!timer.total) return;
+    const sec = Math.max(0, Math.ceil(timer.left));
+    $("timerText").textContent = "⏱ " + sec;
+    $("timerFill").style.width = Math.max(0, Math.min(100, (timer.left / timer.total) * 100)) + "%";
+    $("timer").classList.toggle("low", timer.left <= 5);
+  }
+  setInterval(() => {
+    const now = performance.now(), dt = (now - timer.last) / 1000;
+    timer.last = now;
+    // O'yin ekrani ochiq bo'lmasa yoki oyna (modal) ochiq bo'lsa vaqt to'xtaydi
+    if (!timer.active || document.hidden || !$("game").classList.contains("active") || document.querySelector(".modal.show")) return;
+    timer.left -= dt;
+    const sec = Math.ceil(timer.left);
+    if (sec <= 5 && sec > 0 && sec !== timer.warned) { timer.warned = sec; beep(1200, 0.06, "square"); }
+    if (Math.floor(timer.left) % 2 === 0 && state.current) state.current.timeLeft = timer.left;
+    drawTimer();
+    if (timer.left <= 0) timeUp();
+  }, 200);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) persist(); });
+
+  function timeUp() {
+    timer.active = false; timer.left = 0;
+    dragging = false; path = []; drawLines();
+    persist();
+    sfx.bad(); vibrate([80, 60, 80]);
+    $("timeTitle").textContent = t("timeUp");
+    $("timeAdBtn").textContent = `🎬 +${AD_EXTRA_SECONDS} ${t("seconds")}`;
+    $("timeAdBtn").hidden = !window.Ads.rewardedReady;
+    $("timeRestartBtn").textContent = "↻ " + t("restart");
+    $("timeNote").textContent = t("restartNote");
+    $("timeModal").classList.add("show");
+  }
+  $("timeAdBtn").onclick = async () => {
+    $("timeModal").classList.remove("show");
+    if (await window.Ads.showRewarded()) {
+      timer.left = AD_EXTRA_SECONDS;
+      timer.total = Math.max(timer.total, AD_EXTRA_SECONDS);
+      resumeTimer(); drawTimer(); persist();
+      toast(`+${AD_EXTRA_SECONDS} ${t("seconds")}`);
+    } else {
+      timeUp(); // reklama chiqmadi: yana tanlash oynasi
+    }
+  };
+  $("timeRestartBtn").onclick = () => {
+    $("timeModal").classList.remove("show");
+    startLevel("main", true); // boshqa so'zlar bilan yangi jumboq
+  };
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -347,8 +477,9 @@
       state.dailyPuzzle[state.lang] = dateKey();
     } else {
       reward = WIN_REWARD;
-      state.progress[state.lang] = levelIndex() + 1;
+      state.progress[state.lang] = level.n;
     }
+    timer.active = false;
     state.coins += reward;
     state.current = null;
     store.save();
@@ -357,17 +488,15 @@
       const g = t("great");
       $("winTitle").textContent = g[Math.floor(Math.random() * g.length)];
       $("winReward").textContent = "🪙 " + t(level.mode === "daily" ? "dailyReward" : "reward");
-      const more = level.mode === "main" && levelIndex() < levels().length;
-      $("nextBtn").textContent = more ? t("next") : "✓";
+      $("nextBtn").textContent = level.mode === "main" ? t("next") : "✓";
       $("winModal").classList.add("show");
       updateCoins();
     }, 700);
   }
   $("nextBtn").onclick = async () => {
     $("winModal").classList.remove("show");
-    if (level.mode === "main") await window.Ads.maybeInterstitial(levelIndex(), state.adsRemoved);
-    if (level.mode === "main" && levelIndex() < levels().length) startLevel("main");
-    else { goHome(); if (level.mode === "main") toast(t("done"), 3000); }
+    if (level.mode === "main") startLevel("main");
+    else goHome();
   };
 
   // ---------- Tugmalar ----------
@@ -423,7 +552,7 @@
   if (AppPlugin) {
     AppPlugin.addListener("backButton", () => {
       const modal = document.querySelector(".modal.show");
-      if (modal && modal.id !== "winModal") modal.classList.remove("show");
+      if (modal && modal.id !== "winModal" && modal.id !== "timeModal") modal.classList.remove("show");
       else if ($("game").classList.contains("active")) goHome();
       else AppPlugin.exitApp();
     });

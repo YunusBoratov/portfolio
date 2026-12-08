@@ -14,7 +14,9 @@ CARA BERMAIN
 • Buntu? Gunakan petunjuk untuk membuka satu huruf atau acak hurufnya
 
 FITUR
-• Lebih dari 100 level, dari mudah hingga menantang
+• Level tanpa batas: setiap level lebih sulit dari sebelumnya
+• Lawan waktu: mulai level 7, temukan semua kata sebelum waktu habis
+• Kata baru setiap kali: saat mulai lagi, teka-teki tidak berulang
 • Bonus harian: kembali setiap hari untuk hadiah yang lebih besar
 • Teka-teki harian: tantangan baru setiap hari
 • 9 bahasa: Indonesia, Inggris, Uzbek, Rusia, Turki, Spanyol, Jerman, Prancis, dan Portugis

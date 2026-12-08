@@ -14,7 +14,9 @@ COMMENT JOUER
 • Bloqué ? Utilisez un indice pour révéler une lettre ou mélangez les lettres
 
 FONCTIONNALITÉS
-• Plus de 150 niveaux, du plus facile au plus difficile
+• Niveaux infinis : chacun est un peu plus difficile que le précédent
+• Contre la montre : dès le niveau 7, trouvez tous les mots avant la fin du temps
+• De nouveaux mots à chaque fois : en recommençant, les grilles ne se répètent pas
 • Bonus du jour : revenez chaque jour pour des récompenses plus grandes
 • Défi du jour : un nouveau défi chaque jour
 • 9 langues : français, anglais, ouzbek, russe, turc, espagnol, allemand, portugais et indonésien

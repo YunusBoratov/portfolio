@@ -8,7 +8,7 @@ for (const [lang, levels] of Object.entries(window.LEVELS)) {
   levels.forEach((lvl, i) => {
     const words = Array.isArray(lvl) ? lvl : lvl.w;
     const dup = words.filter((w, j) => words.indexOf(w) !== j);
-    const g = L.generate(words, i + 1);
+    const g = L.generate(words, 1);
     const letters = L.wheelLetters(words);
     const flag = g.words.length < 2 || dup.length || letters.length > 8 || g.width > 10 || g.height > 10;
     if (flag) bad++;

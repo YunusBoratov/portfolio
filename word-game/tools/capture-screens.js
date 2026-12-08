@@ -14,18 +14,8 @@ const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); retu
     const ctx = await browser.newContext({ viewport: { width: 412, height: 800 }, deviceScaleFactor: 2.5, hasTouch: false });
     const page = await ctx.newPage();
     await page.goto(URL);
-    // Skrinshot uchun daraja: 6 harfgacha, so'zlari eng ko'p
-    const pick = await page.evaluate(lang => {
-      const lv = window.LEVELS[lang];
-      let best = 0, bestN = 0;
-      lv.forEach((l, i) => {
-        const w = Array.isArray(l) ? l : l.w;
-        const letters = window.Layout.wheelLetters(w).length;
-        const n = window.Layout.generate(w, i + 1).words.length;
-        if (letters <= 6 && n > bestN && i > 10) { best = i; bestN = n; }
-      });
-      return best;
-    }, lang);
+    // Skrinshot uchun daraja: 15-daraja (6 harf, taymer bor)
+    const pick = 14;
     const setState = async extra => {
       await page.evaluate(([lang, pick, extra, t]) => {
         localStorage.wordwheel = JSON.stringify(Object.assign({
@@ -36,10 +26,13 @@ const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); retu
       await page.reload();
       await page.waitForTimeout(300);
     };
-    const words = async () => page.evaluate(([lang, pick]) => {
-      const l = window.LEVELS[lang][pick];
-      return window.Layout.generate(Array.isArray(l) ? l : l.w, pick + 1).words.map(w => w.word);
-    }, [lang, pick]);
+    const words = async () => page.evaluate(() => {
+      const st = JSON.parse(localStorage.wordwheel);
+      for (const l of window.LEVELS[st.lang]) {
+        const w = Array.isArray(l) ? l : l.w;
+        if (window.Layout.wheelLetters(w).sort().join("") === st.current.sig) return window.Layout.generate(w, 1).words.map(x => x.word);
+      }
+    });
     async function swipe(word, release = true, wait = 700) {
       const pos = await page.$$eval(".letter", els => els.map(e => { const r = e.getBoundingClientRect(); return { ch: e.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }));
       const toks = []; for (const ch of word) { if (ch === "ʻ") toks[toks.length - 1] += ch; else toks.push(ch); }
@@ -64,7 +57,8 @@ const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); retu
 
     // 2) To'liq yechilgan krossvord (g'alaba oynasidan oldin)
     const rest = [];
-    for (const w of ws) if (!(await page.evaluate(w => JSON.parse(localStorage.wordwheel).current.found.includes(w), w))) rest.push(w);
+    const found = await page.evaluate(() => JSON.parse(localStorage.wordwheel).current.found);
+    for (const w of ws) if (!found.includes(w)) rest.push(w);
     for (const w of rest.slice(0, -1)) await swipe(w);
     await swipe(rest[rest.length - 1], true, 550);
     await shot(2);

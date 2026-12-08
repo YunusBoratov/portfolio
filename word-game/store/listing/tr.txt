@@ -14,7 +14,9 @@ NASIL OYNANIR
 • Takıldın mı? İpucu ile bir harf aç ya da harfleri karıştır
 
 ÖZELLİKLER
-• 150'den fazla seviye: kolaydan zora
+• Sonsuz seviye: her biri bir öncekinden zor
+• Zamana karşı: 7. seviyeden itibaren süre bitmeden tüm kelimeleri bul
+• Her seferinde yeni kelimeler: baştan başlayınca bulmacalar tekrarlanmaz
 • Günlük ödül: her gün gel, ödüller büyüsün
 • Günün bulmacası: her gün yeni bir meydan okuma
 • 9 dil: Türkçe, İngilizce, Özbekçe, Rusça, İspanyolca, Almanca, Fransızca, Portekizce ve Endonezce

@@ -5,16 +5,24 @@ Harflar g'ildiragidan barmoq bilan so'z chizib, krossvordni to'ldiradigan o'yin.
 ## Hozir nimalar bor
 - 9 til: English, O'zbekcha, Русский, Türkçe, Español, Deutsch, Français, Português, Bahasa Indonesia.
   Telefon tiliga qarab avtomatik tanlanadi.
-- ~1400 daraja (har bir tilda 109–194 ta). Krossvord avtomatik quriladi (`www/layout.js`).
+- Cheksiz darajalar: har biri oldingisidan qiyinroq (3 harfdan 8 harfgacha, so'zlar soni oshadi).
+- 7-darajadan boshlab vaqt bor (30 soniya asos + ko'p so'zli jumboqqa qo'shimcha vaqt, darajalar
+  o'sgan sari qisqaradi, eng kami 20 soniya asos).
+- Vaqt tugasa: reklama ko'rib +10 soniya (qolgan joyidan davom) yoki qaytadan boshlash (yangi so'zlar bilan).
+- Jumboqlar takrorlanmaydi: tushganlari eslab qolinadi, yaqinda chiqqan so'zlar ham kam chiqadi.
+- Jumboqlar hovuzi: har bir tilda 140 dan 1500 tagacha (lug'at qancha katta bo'lsa, shuncha ko'p).
+  Krossvord avtomatik quriladi (`www/layout.js`).
 - O'zbekchada `Oʻ` va `Gʻ` bitta harf hisoblanadi.
 - Tangalar: daraja uchun +10, bonus so'z uchun +5, yordam (bitta harfni ochish) 25 tanga.
 - Kunlik bonus (7 kunlik zanjir: 20 → 100 tanga) va "Kun so'zi" (+50 tanga).
-- AdMob: video ko'rib +25 tanga, har 3 darajada reklama (6-darajadan boshlab), GDPR roziligi.
+- AdMob: reklama FAQAT o'yinchi o'zi tanlaganda chiqadi (video ko'rib +25 tanga yoki +10 soniya).
+  Avtomatik chiqadigan reklama yo'q. GDPR roziligi so'raladi.
 - Maxfiylik siyosati: `www/privacy.html`.
 - Ovoz, tebranish, progress saqlanadi, internetsiz ishlaydi.
 
 ## Darajalar qanday yasaladi
-Darajalar qo'lda yozilmaydi. Ular lug'atdan avtomatik yasaladi:
+Darajalar qo'lda yozilmaydi. Lug'atdan barcha mumkin bo'lgan jumboqlar yasaladi, o'yin esa
+daraja raqamiga qarab ulardan mosini tanlaydi (`www/game.js` dagi `difficulty` va `pickPuzzle`):
 1. `tools/words/<til>.txt` lug'atga so'z qo'shing (kichik harfda, bo'sh joy bilan ajratib).
    Faqat keng tarqalgan, aniq so'zlarni qo'shing, chunki lug'atdagi har bir so'z o'yinda javob bo'ladi.
 2. `node tools/generate-levels.js`: `www/levels.js` qayta yaratiladi.
@@ -49,8 +57,8 @@ Android Studio'da: **Build → Generate Signed App Bundle (.aab)**. Kalit (keyst
 ## Reklamani sozlash (AdMob)
 Hozir Google'ning **test** reklamalari ulangan. Chiqarishdan oldin:
 1. https://admob.google.com hisob oching va ilova qo'shing.
-2. Ikkita reklama bloki yarating: Rewarded va Interstitial.
-3. `www/ads.js` faylida `TESTING: false` qiling va ID'larni o'zingiznikiga almashtiring.
+2. Bitta reklama bloki yarating: **Rewarded**.
+3. `www/ads.js` faylida `TESTING: false` qiling va `REWARDED_ID` ni o'zingiznikiga almashtiring.
 4. `android/app/src/main/AndroidManifest.xml` faylida `APPLICATION_ID` ni o'zingiznikiga almashtiring.
 5. AdMob'da GDPR xabarini yoqing (Privacy & messaging bo'limi).
 6. `www/privacy.html` sahifasida `[YOUR-EMAIL]` o'rniga emailingizni yozing va sahifani internetga joylang

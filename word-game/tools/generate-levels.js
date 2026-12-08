@@ -4,7 +4,6 @@ const fs = require("fs");
 const path = require("path");
 const L = require("../www/layout.js");
 
-const MAX_LEVELS = 200;
 const MAX_MAIN = 9;      // krossvorddagi so'zlar soni (eng ko'pi)
 const MIN_LEN = 3;
 
@@ -41,7 +40,7 @@ function build(lang) {
   const seen = new Set();
   const candidates = [];
   for (const base of info) {
-    if (base.len < 3 || base.len > 7) continue;
+    if (base.len < 3 || base.len > 8) continue;
     const sig = L.split(base.w).sort().join("");
     if (seen.has(sig)) continue;
     const subs = info.filter(o => o.len <= base.len && fits(o.c, base.c)).map(o => o.w);
@@ -56,21 +55,10 @@ function build(lang) {
     candidates.push({ len: base.len, main, bonus: subs.slice(MAX_MAIN), n: layout.words.length });
   }
 
-  // Qiyinlik bo'yicha tartib: harflar soni, so'nggra so'zlar soni.
-  // Bir xil uzunlikdagi darajalarni aralashtirib, qiziqarliroq qilamiz (deterministik).
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-  candidates.forEach(c => (c.r = rnd()));
-  const byLen = {};
-  candidates.forEach(c => (byLen[c.len] = byLen[c.len] || []).push(c));
-  // Har bir uzunlikdan nechta olish (ulush)
-  const plan = { 3: 0.06, 4: 0.2, 5: 0.3, 6: 0.28, 7: 0.16 };
-  const levels = [];
-  for (const len of [3, 4, 5, 6, 7]) {
-    const pool = (byLen[len] || []).sort((a, b) => b.n - a.n || a.r - b.r);
-    const take = Math.max(len === 3 ? 3 : 0, Math.round(MAX_LEVELS * plan[len]));
-    pool.slice(0, take).sort((a, b) => a.n - b.n || a.r - b.r).forEach(c => levels.push(c));
-  }
+  // Barcha jumboqlar "hovuzi": o'yin ularni qiyinlik bo'yicha o'zi tanlaydi (www/game.js).
+  // Tartib: harflar soni, keyin so'zlar soni.
+  candidates.sort((a, b) => a.len - b.len || a.n - b.n || a.main[0].localeCompare(b.main[0]));
+  const levels = candidates;
   return { levels, vocabSize: vocab.length, candidates: candidates.length };
 }
 
@@ -79,7 +67,9 @@ const out = {};
 for (const lang of langs) {
   const { levels, vocabSize, candidates } = build(lang);
   out[lang] = levels.map(l => (l.bonus.length ? { w: l.main, b: l.bonus } : l.main));
-  console.log(`${lang}: vocab=${vocabSize} candidates=${candidates} levels=${levels.length}`);
+  const tiers = {};
+  levels.forEach(l => (tiers[l.len] = (tiers[l.len] || 0) + 1));
+  console.log(`${lang}: vocab=${vocabSize} jumboqlar=${levels.length} harflar soni bo'yicha=${JSON.stringify(tiers)}`);
 }
 const header = "// AVTOMATIK YARATILGAN FAYL - qo'lda o'zgartirmang.\n// Manba: tools/words/*.txt, generator: tools/generate-levels.js\n";
 fs.writeFileSync(path.join(__dirname, "../www/levels.js"),
