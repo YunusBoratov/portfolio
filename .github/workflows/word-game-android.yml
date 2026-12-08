@@ -62,12 +62,12 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: WordWheel-PlayMarket-AAB-v1.0.${{ github.run_number }}
           path: word-game/android/app/build/outputs/bundle/release/*.aab
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: WordWheel-Telefon-APK-v1.0.${{ github.run_number }}
           path: word-game/android/app/build/outputs/apk/debug/*.apk
