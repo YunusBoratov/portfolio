@@ -23,6 +23,9 @@ class S {
       'Посмотреть рекламу и убрать 4 нижних ряда?');
   static String get level => _t('Level', 'Daraja', 'Уровень');
   static String levelUp(int n) => _t('Level $n!', '$n-daraja!', 'Уровень $n!');
+  static String get fasterNow => _t('Blocks will fall faster now!',
+      'Endi bloklar tezroq tushadi!', 'Теперь блоки падают быстрее!');
+  static String get continueBtn => _t('Continue', 'Davom etish', 'Продолжить');
   static String get paused => _t('Paused', 'Pauza', 'Пауза');
   static String get resume => _t('Resume', 'Davom etish', 'Продолжить');
   static String get playAgain => _t('Play again', 'Qaytadan boshlash', 'Играть снова');

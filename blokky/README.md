@@ -16,7 +16,7 @@ Daromad AdMob reklamasidan keladi. **Server kerak emas**: o'yin to'liq oflayn is
 | Tur | Qayerda |
 |---|---|
 | Banner | Ekranning pastida |
-| Interstitial | Har 2 o'yindan keyin, kamida 90 soniya oralig'ida |
+| Interstitial | 4-darajadan boshlab har yangi darajada (o'yin to'xtaydi, "Continue" bosilgach, kamida 45 soniya oralig'ida) va har 2 o'yindan keyin |
 | Rewarded | Pastki 4 qatorni tozalash (o'yin davomida va tugaganda, o'yinchi o'zi xohlasa) |
 
 ## Build (kompyuter kerak emas)

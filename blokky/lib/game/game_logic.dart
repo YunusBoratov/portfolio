@@ -53,7 +53,7 @@ class GameState {
 
   /// Shaklning bir qator pastga tushish vaqti. Daraja oshgan sari qisqaradi.
   Duration get fallInterval =>
-      Duration(milliseconds: max(60, (500 * pow(0.83, level - 1)).round()));
+      Duration(milliseconds: max(60, (415 * pow(0.83, level - 1)).round()));
 
   void reset() {
     board = _emptyBoard();

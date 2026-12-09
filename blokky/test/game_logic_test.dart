@@ -87,10 +87,10 @@ void main() {
     expect(g.score, greaterThanOrEqualTo(100));
   });
 
-  test('har 6 qatorda daraja oshadi, 1-darajada tushish 0.5 soniya', () {
+  test('har 6 qatorda daraja oshadi, 1-darajada tushish 0.415 soniya', () {
     final g = GameState(rng: Random(1));
     expect(GameState.linesPerLevel, 6);
-    expect(g.fallInterval.inMilliseconds, 500);
+    expect(g.fallInterval.inMilliseconds, 415);
     g.lines = 5;
     expect(g.level, 1);
     g.lines = 6;

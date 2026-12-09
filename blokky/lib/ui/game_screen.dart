@@ -37,6 +37,9 @@ class _GameScreenState extends State<GameScreen>
   bool _dialogOpen = false;
   bool _showGameOver = false;
 
+  /// Darajalar orasidagi to'xtash (4-darajadan boshlab, keyin reklama).
+  bool _levelBreak = false;
+
   /// Board katagining o'lchami (px), layout paytida hisoblanadi.
   double _cell = 20;
 
@@ -59,7 +62,8 @@ class _GameScreenState extends State<GameScreen>
       !game.gameOver &&
       !_userPaused &&
       !_adPaused &&
-      !_dialogOpen;
+      !_dialogOpen &&
+      !_levelBreak;
 
   @override
   void initState() {
@@ -113,7 +117,11 @@ class _GameScreenState extends State<GameScreen>
       }
       if (r.levelUp) {
         Sfx.instance.play(Sound.bonus);
-        _showToast(S.levelUp(game.level));
+        if (game.level >= AdManager.firstLevelWithAd && !r.gameOver) {
+          _levelBreak = true; // O'yin to'xtaydi, "Continue" dan keyin reklama
+        } else {
+          _showToast(S.levelUp(game.level));
+        }
       }
     }
     if (game.score > best) best = game.score;
@@ -216,6 +224,7 @@ class _GameScreenState extends State<GameScreen>
         game.reset();
         _showGameOver = false;
         _userPaused = false;
+        _levelBreak = false;
         _fallAcc = 0;
       });
     });
@@ -289,6 +298,20 @@ class _GameScreenState extends State<GameScreen>
     );
   }
 
+  void _continueAfterLevelBreak() {
+    progress.best = best;
+    setState(() => _adPaused = true);
+    AdManager.instance.onLevelBreak(game.level, () {
+      if (!mounted) return;
+      setState(() {
+        _levelBreak = false;
+        _adPaused = false;
+        _userPaused = false;
+        _fallAcc = 0;
+      });
+    });
+  }
+
   void _toggleSound() {
     setState(() {
       progress.soundOn = !progress.soundOn;
@@ -329,7 +352,8 @@ class _GameScreenState extends State<GameScreen>
                   ),
               ],
             ),
-            if (_userPaused && !game.gameOver) _pauseOverlay(),
+            if (_levelBreak && !game.gameOver && !_adPaused) _levelBreakOverlay(),
+            if (_userPaused && !game.gameOver && !_levelBreak) _pauseOverlay(),
             if (_showGameOver) _gameOverOverlay(),
           ],
         ),
@@ -517,6 +541,26 @@ class _GameScreenState extends State<GameScreen>
         ),
       ),
     );
+  }
+
+  Widget _levelBreakOverlay() {
+    return _overlayCard([
+      Text(S.levelUp(game.level),
+          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      Text(S.fasterNow,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, color: Colors.white70)),
+      const SizedBox(height: 8),
+      Text('${S.score}: ${game.score}', style: const TextStyle(fontSize: 20)),
+      const SizedBox(height: 24),
+      FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: _continueAfterLevelBreak,
+        icon: const Icon(Icons.play_arrow_rounded),
+        label: Text(S.continueBtn),
+      ),
+    ]);
   }
 
   Widget _pauseOverlay() {

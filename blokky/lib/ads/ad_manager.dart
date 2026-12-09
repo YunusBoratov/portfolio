@@ -50,6 +50,12 @@ class AdManager {
   /// Ikki to'liq ekranli reklama orasidagi eng kam vaqt.
   static const Duration minInterstitialGap = Duration(seconds: 90);
 
+  /// Darajalar orasidagi majburiy reklama: shu daraja va undan keyin.
+  static const int firstLevelWithAd = 4;
+
+  /// Darajalar orasidagi ikki reklama (yoki boshqa har qanday reklama) orasidagi eng kam vaqt.
+  static const Duration minLevelAdGap = Duration(seconds: 45);
+
   InterstitialAd? _interstitial;
   RewardedAd? _rewarded;
   final ValueNotifier<bool> rewardedReady = ValueNotifier(false);
@@ -141,6 +147,25 @@ class AdManager {
       then();
       return;
     }
+    _gamesSinceAd = 0;
+    _showInterstitial(ad, then);
+  }
+
+  /// Yangi darajaga o'tishda (o'yin to'xtagan holda, o'yinchi "Continue" ni bosgach)
+  /// to'liq ekranli reklama. Reklama tayyor bo'lmasa yoki yaqinda reklama ko'rsatilgan
+  /// bo'lsa, darhol [then] chaqiriladi.
+  void onLevelBreak(int newLevel, VoidCallback then) {
+    final ad = _interstitial;
+    final enoughTime =
+        DateTime.now().difference(_lastAdTime) >= minLevelAdGap;
+    if (newLevel < firstLevelWithAd || ad == null || !enoughTime) {
+      then();
+      return;
+    }
+    _showInterstitial(ad, then);
+  }
+
+  void _showInterstitial(InterstitialAd ad, VoidCallback then) {
     _interstitial = null;
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (a) {
@@ -154,7 +179,6 @@ class AdManager {
         then();
       },
     );
-    _gamesSinceAd = 0;
     _lastAdTime = DateTime.now();
     ad.show();
   }
