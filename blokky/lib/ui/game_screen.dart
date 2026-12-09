@@ -271,10 +271,11 @@ class _GameScreenState extends State<GameScreen>
     );
     if (!mounted) return;
     setState(() => _dialogOpen = false);
-    if (yes == true) _watchAdClearRows();
+    if (yes == true) _watchAdClearRows(4);
   }
 
-  void _watchAdClearRows() {
+  /// Reklama mukofoti: o'yin davomida 4 qator, o'yin tugaganda 10 qator.
+  void _watchAdClearRows(int rows) {
     setState(() => _adPaused = true);
     AdManager.instance.showRewarded(
       onRewarded: () {
@@ -282,13 +283,13 @@ class _GameScreenState extends State<GameScreen>
         Sfx.instance.play(Sound.bomb);
         HapticFeedback.heavyImpact();
         setState(() {
-          game.clearBottomRows(4);
+          game.clearBottomRows(rows);
           _adPaused = false;
           _userPaused = false;
           _showGameOver = game.gameOver;
           _fallAcc = 0;
           _flash(rows: {
-            for (var r = GameState.height - 4; r < GameState.height; r++) r
+            for (var r = GameState.height - rows; r < GameState.height; r++) r
           });
         });
       },
@@ -609,7 +610,7 @@ class _GameScreenState extends State<GameScreen>
                       backgroundColor: const Color(0xFF51CF66),
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    onPressed: _watchAdClearRows,
+                    onPressed: () => _watchAdClearRows(10),
                     icon: const Icon(Icons.play_circle_fill),
                     label:
                         Text(S.watchAdToContinue, textAlign: TextAlign.center),

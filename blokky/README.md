@@ -17,7 +17,7 @@ Daromad AdMob reklamasidan keladi. **Server kerak emas**: o'yin to'liq oflayn is
 |---|---|
 | Banner | Ekranning pastida |
 | Interstitial | 4-darajadan boshlab har yangi darajada (o'yin to'xtaydi, "Continue" bosilgach, kamida 45 soniya oralig'ida) va har 2 o'yindan keyin |
-| Rewarded | Pastki 4 qatorni tozalash (o'yin davomida va tugaganda, o'yinchi o'zi xohlasa) |
+| Rewarded | O'yin davomida pastki 4 qatorni, o'yin tugaganda 10 qatorni tozalash (o'yinchi o'zi xohlasa) |
 
 ## Build (kompyuter kerak emas)
 GitHub Actions `blokky/` papkasidagi har bir o'zgarishda avtomatik ravishda:

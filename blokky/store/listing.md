@@ -39,7 +39,7 @@ FEATURES
 • Small, varied blocks from 1 to 4 cells
 • Endless levels with growing speed
 • Your best score is saved
-• 📺 Stuck? Watch a short video to clear the 4 bottom rows
+• 📺 Stuck? Watch a short video to clear the bottom rows
 • Swipe or button controls, satisfying sounds
 • Play offline: no Wi-Fi needed
 
@@ -75,7 +75,7 @@ Blokky: быстрая и затягивающая головоломка с п�
 • Небольшие разнообразные блоки от 1 до 4 клеток
 • Бесконечные уровни с растущей скоростью
 • Ваш рекорд сохраняется
-• 📺 Застряли? Посмотрите короткое видео и уберите 4 нижних ряда
+• 📺 Застряли? Посмотрите короткое видео и уберите нижние ряды
 • Управление свайпами или кнопками, приятные звуки
 • Играйте без интернета
 
@@ -111,7 +111,7 @@ IMKONIYATLAR
 • 1 dan 4 katakkacha bo'lgan kichik va xilma-xil bloklar
 • Cheksiz darajalar, tezlik oshib boradi
 • Rekordingiz saqlanadi
-• 📺 Qiyin bo'lsa, qisqa video ko'rib, pastki 4 qatorni tozalang
+• 📺 Qiyin bo'lsa, qisqa video ko'rib, pastki qatorlarni tozalang
 • Barmoq yoki tugmalar bilan boshqarish, yoqimli ovozlar
 • Internetsiz o'ynang
 

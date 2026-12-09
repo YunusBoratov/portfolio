@@ -13,9 +13,9 @@ class S {
   static String get gameOver => _t('Game over', "O'yin tugadi", 'Игра окончена');
   static String get score => _t('Score', 'Ball', 'Очки');
   static String get best => _t('Best', 'Rekord', 'Рекорд');
-  static String get watchAdToContinue => _t('Watch ad: clear 4 rows & continue',
-      "Reklama: 4 qatorni tozalab davom etish",
-      'Реклама: убрать 4 ряда и продолжить');
+  static String get watchAdToContinue => _t('Watch ad: clear 10 rows & continue',
+      "Reklama: 10 qatorni tozalab davom etish",
+      'Реклама: убрать 10 рядов и продолжить');
   static String get clearRowsAd => _t('−4 rows', '−4 qator', '−4 ряда');
   static String get clearRowsQuestion => _t(
       'Watch an ad to clear the 4 bottom rows?',

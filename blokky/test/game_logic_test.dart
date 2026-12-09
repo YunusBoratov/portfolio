@@ -153,6 +153,20 @@ void main() {
     expect(g.board[0].every((v) => v == null), isTrue);
   });
 
+  test('o\'yin tugaganda 10 qator tozalanadi', () {
+    final g = GameState(rng: Random(1));
+    for (var r = 0; r < h; r++) {
+      fillRow(g, r, holeAt: 0);
+    }
+    g.gameOver = true;
+    g.clearBottomRows(10);
+    expect(g.gameOver, isFalse);
+    for (var r = 0; r < 10; r++) {
+      expect(g.board[r].every((v) => v == null), isTrue);
+    }
+    expect(g.board[10][1], isNotNull);
+  });
+
   test('tasodifiy shakllar: hammasi 1–4 katak va maydonga sig\'adi', () {
     final rng = Random(3);
     for (var i = 0; i < 300; i++) {
