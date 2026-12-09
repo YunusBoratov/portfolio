@@ -32,7 +32,7 @@ HOW TO PLAY
 • Move blocks left and right, rotate them and drop them down.
 • Fill a full row to clear it and score points.
 • You never know which block comes next: think fast!
-• Every 8 cleared rows the level goes up and blocks fall faster.
+• Every 6 cleared rows the level goes up and blocks fall faster.
 • The game ends when the blocks reach the top.
 
 FEATURES
@@ -40,8 +40,6 @@ FEATURES
 • Endless levels with growing speed
 • Your best score is saved
 • 📺 Stuck? Watch a short video to clear the 4 bottom rows
-• 💣 Bombs: blast a 3×3 area
-• 🎁 Daily bonus: come back every day for more bombs
 • Swipe or button controls, satisfying sounds
 • Play offline: no Wi-Fi needed
 
@@ -70,7 +68,7 @@ Blokky: быстрая и затягивающая головоломка с п�
 • Двигайте блоки влево и вправо, поворачивайте и сбрасывайте вниз.
 • Заполните ряд целиком, чтобы убрать его и получить очки.
 • Следующий блок неизвестен: думайте быстро!
-• Каждые 8 рядов уровень растёт, и блоки падают быстрее.
+• Каждые 6 рядов уровень растёт, и блоки падают быстрее.
 • Игра заканчивается, когда блоки доходят до верха.
 
 ОСОБЕННОСТИ
@@ -78,8 +76,6 @@ Blokky: быстрая и затягивающая головоломка с п�
 • Бесконечные уровни с растущей скоростью
 • Ваш рекорд сохраняется
 • 📺 Застряли? Посмотрите короткое видео и уберите 4 нижних ряда
-• 💣 Бомбы: взорвите область 3×3
-• 🎁 Ежедневный бонус: заходите каждый день за бомбами
 • Управление свайпами или кнопками, приятные звуки
 • Играйте без интернета
 
@@ -108,7 +104,7 @@ QANDAY O'YNALADI
 • Bloklarni chapga-o'ngga suring, buring va pastga tashlang.
 • Qatorni to'liq to'ldirsangiz, u o'chadi va ball olasiz.
 • Keyingi blok qanday bo'lishi noma'lum: tez o'ylang!
-• Har 8 qatordan keyin daraja oshadi, bloklar tezroq tushadi.
+• Har 6 qatordan keyin daraja oshadi, bloklar tezroq tushadi.
 • Bloklar tepaga yetsa, o'yin tugaydi.
 
 IMKONIYATLAR
@@ -116,8 +112,6 @@ IMKONIYATLAR
 • Cheksiz darajalar, tezlik oshib boradi
 • Rekordingiz saqlanadi
 • 📺 Qiyin bo'lsa, qisqa video ko'rib, pastki 4 qatorni tozalang
-• 💣 Bombalar: 3×3 maydonni portlating
-• 🎁 Kunlik bonus: har kuni kirib, bomba oling
 • Barmoq yoki tugmalar bilan boshqarish, yoqimli ovozlar
 • Internetsiz o'ynang
 

@@ -5,11 +5,9 @@ Daromad AdMob reklamasidan keladi. **Server kerak emas**: o'yin to'liq oflayn is
 
 ## Imkoniyatlar
 - 1–4 katakli kichik shakllar, keyingi shakl oldindan ko'rinmaydi
-- Har 8 qatordan keyin daraja oshadi va tushish tezlashadi
+- Har 6 qatordan keyin daraja oshadi va tushish tezlashadi
 - Rekord telefonda saqlanadi
 - 📺 Reklama ko'rib pastki 4 qatorni tozalash (o'yinchi o'zi xohlasa)
-- 💣 Bomba: 3×3 maydonni portlatadi
-- 🎁 Kunlik bonus: 7 kunlik zanjir, reklama ko'rsa ×2
 - Boshqaruv: tugmalar yoki barmoq (bosish — burish, surish — harakat, pastga tez surish — tashlash)
 - 🔊 Ovozlar (`tool/generate_sounds.py` bilan yaratilgan)
 - Ingliz, o'zbek va rus tillari (telefon tiliga qarab)
@@ -19,7 +17,7 @@ Daromad AdMob reklamasidan keladi. **Server kerak emas**: o'yin to'liq oflayn is
 |---|---|
 | Banner | Ekranning pastida |
 | Interstitial | Har 2 o'yindan keyin, kamida 90 soniya oralig'ida |
-| Rewarded | Pastki 4 qatorni tozalash (o'yin davomida va tugaganda), kunlik bonus ×2, +1 bomba |
+| Rewarded | Pastki 4 qatorni tozalash (o'yin davomida va tugaganda, o'yinchi o'zi xohlasa) |
 
 ## Build (kompyuter kerak emas)
 GitHub Actions `blokky/` papkasidagi har bir o'zgarishda avtomatik ravishda:
@@ -70,12 +68,10 @@ lib/
   strings.dart             barcha yozuvlar (en/uz/ru)
   game/pieces.dart         shakllar
   game/game_logic.dart     o'yin mantiqi (Flutter'ga bog'liq emas)
-  game/daily_bonus.dart    kunlik bonus mantiqi
   ads/ad_manager.dart      barcha reklama mantiqi
   services/progress.dart   telefonda saqlanadigan ma'lumotlar
   services/sound.dart      ovozlar
   ui/game_screen.dart      o'yin ekrani
-  ui/daily_bonus_dialog.dart
   ui/widgets.dart          bloklar va ranglar
 assets/                    ovozlar va ikonka
 store/                     Play Market rasmlari va matnlari

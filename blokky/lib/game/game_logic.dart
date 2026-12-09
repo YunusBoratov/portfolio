@@ -28,7 +28,7 @@ class GameState {
   static const int height = 18;
 
   /// Har shuncha qator tozalanganda daraja oshadi va tezlik ortadi.
-  static const int linesPerLevel = 8;
+  static const int linesPerLevel = 6;
 
   static const List<int> _lineScores = [0, 100, 300, 500, 800];
 
@@ -45,9 +45,6 @@ class GameState {
   int lines = 0;
   bool gameOver = false;
 
-  /// O'yin tugaganda reklama ko'rib davom etish (har o'yinda 1 marta).
-  bool usedRevive = false;
-
   GameState({Random? rng}) : _rng = rng ?? Random() {
     reset();
   }
@@ -56,14 +53,13 @@ class GameState {
 
   /// Shaklning bir qator pastga tushish vaqti. Daraja oshgan sari qisqaradi.
   Duration get fallInterval =>
-      Duration(milliseconds: max(90, (800 * pow(0.85, level - 1)).round()));
+      Duration(milliseconds: max(60, (500 * pow(0.83, level - 1)).round()));
 
   void reset() {
     board = _emptyBoard();
     score = 0;
     lines = 0;
     gameOver = false;
-    usedRevive = false;
     _spawn();
   }
 
@@ -197,23 +193,7 @@ class GameState {
     }
     if (gameOver) {
       gameOver = false;
-      usedRevive = true;
       _spawn();
     }
-  }
-
-  /// Bomba: (row, col) atrofidagi 3x3 maydondagi o'rnashgan bloklarni o'chiradi.
-  Set<(int, int)> bomb(int row, int col) {
-    final cleared = <(int, int)>{};
-    for (var r = row - 1; r <= row + 1; r++) {
-      for (var c = col - 1; c <= col + 1; c++) {
-        if (r < 0 || r >= height || c < 0 || c >= width) continue;
-        if (board[r][c] != null) {
-          board[r][c] = null;
-          cleared.add((r, c));
-        }
-      }
-    }
-    return cleared;
   }
 }

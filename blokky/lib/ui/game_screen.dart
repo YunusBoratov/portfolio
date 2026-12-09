@@ -7,13 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../ads/ad_manager.dart';
-import '../game/daily_bonus.dart';
 import '../game/game_logic.dart';
 import '../services/progress.dart';
 import '../services/sound.dart';
 import '../strings.dart';
 import 'board_painter.dart';
-import 'daily_bonus_dialog.dart';
 import 'widgets.dart';
 
 class GameScreen extends StatefulWidget {
@@ -37,7 +35,6 @@ class _GameScreenState extends State<GameScreen>
   bool _userPaused = false;
   bool _adPaused = false;
   bool _dialogOpen = false;
-  bool _bombMode = false;
   bool _showGameOver = false;
 
   /// Board katagining o'lchami (px), layout paytida hisoblanadi.
@@ -62,8 +59,7 @@ class _GameScreenState extends State<GameScreen>
       !game.gameOver &&
       !_userPaused &&
       !_adPaused &&
-      !_dialogOpen &&
-      !_bombMode;
+      !_dialogOpen;
 
   @override
   void initState() {
@@ -73,7 +69,6 @@ class _GameScreenState extends State<GameScreen>
     AdManager.instance.ready.then((ok) {
       if (ok && mounted) _loadBanner();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowDailyBonus());
   }
 
   @override
@@ -87,6 +82,7 @@ class _GameScreenState extends State<GameScreen>
 
   /// Telefon qulflansa yoki boshqa ilovaga o'tilsa, o'yin pauzaga tushadi.
   void _onAppInactive() {
+    progress.best = best;
     if (!_adPaused && !game.gameOver && !_dialogOpen && mounted) {
       setState(() => _userPaused = true);
     }
@@ -118,10 +114,6 @@ class _GameScreenState extends State<GameScreen>
       if (r.levelUp) {
         Sfx.instance.play(Sound.bonus);
         _showToast(S.levelUp(game.level));
-      }
-      if (game.score > best) {
-        best = game.score;
-        progress.best = best;
       }
     }
     if (game.score > best) best = game.score;
@@ -191,7 +183,6 @@ class _GameScreenState extends State<GameScreen>
   }
 
   void _onPanUpdate(DragUpdateDetails d) {
-    if (_bombMode) return;
     _dragDx += d.delta.dx;
     while (_dragDx > _cell) {
       _dragDx -= _cell;
@@ -225,7 +216,6 @@ class _GameScreenState extends State<GameScreen>
         game.reset();
         _showGameOver = false;
         _userPaused = false;
-        _bombMode = false;
         _fallAcc = 0;
       });
     });
@@ -297,115 +287,6 @@ class _GameScreenState extends State<GameScreen>
         if (mounted) setState(() => _adPaused = false);
       },
     );
-  }
-
-  // ---------------- Kunlik bonus ----------------
-
-  Future<void> _maybeShowDailyBonus() async {
-    final day = progress.claimableDay;
-    if (day == null || !mounted) return;
-    setState(() => _dialogOpen = true);
-    // Mukofotli reklama yuklanishiga biroz vaqt beramiz (×2 tugmasi uchun).
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    final multiplier = await showDialog<int>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DailyBonusDialog(day: day),
-    );
-    if (!mounted) return;
-    setState(() => _dialogOpen = false);
-    if (multiplier == null) return;
-    final amount = DailyBonus.rewardFor(day);
-    void give(int n) {
-      if (!mounted) return;
-      Sfx.instance.play(Sound.bonus);
-      setState(() {
-        progress.claimDailyBonus(day, n);
-        _adPaused = false;
-      });
-    }
-
-    if (multiplier == 2) {
-      setState(() => _adPaused = true);
-      AdManager.instance.showRewarded(
-        onRewarded: () => give(amount * 2),
-        onNotRewarded: () => give(amount),
-      );
-    } else {
-      give(amount);
-    }
-  }
-
-  // ---------------- Bomba ----------------
-
-  void _onBombButton() {
-    if (game.gameOver) return;
-    Sfx.instance.play(Sound.tap);
-    if (_bombMode) {
-      setState(() => _bombMode = false);
-    } else if (progress.bombs > 0) {
-      setState(() => _bombMode = true);
-    } else {
-      _offerBombForAd();
-    }
-  }
-
-  Future<void> _offerBombForAd() async {
-    if (!AdManager.instance.rewardedReady.value) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${S.noBombs}. ${S.comeBackTomorrow}')),
-      );
-      return;
-    }
-    setState(() => _dialogOpen = true);
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kBoardColor,
-        title: Text(S.noBombs),
-        content: Text(S.watchAdForBomb),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(S.cancel)),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(S.watch)),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    setState(() => _dialogOpen = false);
-    if (yes != true) return;
-    setState(() => _adPaused = true);
-    AdManager.instance.showRewarded(
-      onRewarded: () {
-        if (!mounted) return;
-        Sfx.instance.play(Sound.bonus);
-        setState(() {
-          progress.bombs = progress.bombs + 1;
-          _adPaused = false;
-        });
-      },
-      onNotRewarded: () {
-        if (mounted) setState(() => _adPaused = false);
-      },
-    );
-  }
-
-  void _bombAt(Offset local) {
-    final r = (local.dy / _cell).floor();
-    final c = (local.dx / _cell).floor();
-    final cleared = game.bomb(r, c);
-    if (cleared.isEmpty) return; // Bo'sh joyga bomba sarflanmaydi
-    Sfx.instance.play(Sound.bomb);
-    HapticFeedback.heavyImpact();
-    setState(() {
-      progress.bombs = progress.bombs - 1;
-      _bombMode = false;
-      _flash(cells: cleared);
-    });
   }
 
   void _toggleSound() {
@@ -481,7 +362,10 @@ class _GameScreenState extends State<GameScreen>
             icon: const Icon(Icons.pause_rounded),
             onPressed: game.gameOver
                 ? null
-                : () => setState(() => _userPaused = true),
+                : () {
+                    progress.best = best;
+                    setState(() => _userPaused = true);
+                  },
           ),
         ],
       ),
@@ -493,14 +377,6 @@ class _GameScreenState extends State<GameScreen>
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Row(
         children: [
-          _pill(
-            onTap: _onBombButton,
-            color: _bombMode ? const Color(0xFFFFA94D) : kBoardColor,
-            child: Text('💣 ${progress.bombs > 0 ? progress.bombs : '+'}',
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(width: 8),
           _pill(
             color: kBoardColor,
             child: Text('${S.level} ${game.level}',
@@ -551,19 +427,10 @@ class _GameScreenState extends State<GameScreen>
           decoration: BoxDecoration(
             color: kBoardColor,
             borderRadius: BorderRadius.circular(_cell * 0.3),
-            border: _bombMode
-                ? Border.all(color: const Color(0xFFFFA94D), width: 2)
-                : null,
           ),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapUp: (d) {
-              if (_bombMode) {
-                _bombAt(d.localPosition);
-              } else {
-                _rotate();
-              }
-            },
+            onTapUp: (_) => _rotate(),
             onPanStart: (_) {
               _dragDx = 0;
               _dragDy = 0;
@@ -581,11 +448,6 @@ class _GameScreenState extends State<GameScreen>
             ),
           ),
         ),
-        if (_bombMode)
-          Positioned(
-            top: 8,
-            child: _label(S.bombHint, const Color(0xFFFFA94D)),
-          ),
         if (_toast != null)
           Positioned(
             top: h * 0.3,
@@ -693,8 +555,7 @@ class _GameScreenState extends State<GameScreen>
       Text('${S.level} ${game.level}',
           style: const TextStyle(fontSize: 16, color: Colors.white70)),
       const SizedBox(height: 24),
-      if (!game.usedRevive)
-        ValueListenableBuilder<bool>(
+      ValueListenableBuilder<bool>(
           valueListenable: AdManager.instance.rewardedReady,
           builder: (context, ready, _) => ready
               ? Padding(

@@ -1,14 +1,22 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
-/// Fayl nomlari assets/sounds/<nom>.wav ga mos.
+/// Fayl nomlari assets/sounds/NOM.wav ga mos.
 enum Sound { place, clear, combo, bomb, gameover, bonus, tap }
 
+/// O'yin ovozlari.
+///
+/// Har bir ovoz uchun oldindan yaratilgan 2 ta pleyer navbat bilan qayta ishlatiladi.
+/// Har safar yangi pleyer yaratilmaydi: aks holda pleyerlar to'planib qolib,
+/// bir necha daqiqadan keyin ovoz o'chadi va o'yin qota boshlaydi.
 class Sfx {
   Sfx._();
   static final Sfx instance = Sfx._();
 
-  final Map<Sound, AudioPool> _pools = {};
+  static const int _playersPerSound = 2;
+
+  final Map<Sound, List<AudioPlayer>> _players = {};
+  final Map<Sound, int> _next = {};
   bool enabled = true;
 
   Future<void> init() async {
@@ -19,11 +27,15 @@ class Sfx {
         respectSilence: true,
       ).build());
       for (final s in Sound.values) {
-        _pools[s] = await AudioPool.createFromAsset(
-          path: 'sounds/${s.name}.wav',
-          maxPlayers: 3,
-          playerMode: PlayerMode.lowLatency,
-        );
+        final list = <AudioPlayer>[];
+        for (var i = 0; i < _playersPerSound; i++) {
+          final p = AudioPlayer();
+          await p.setPlayerMode(PlayerMode.lowLatency);
+          await p.setReleaseMode(ReleaseMode.stop);
+          await p.setSource(AssetSource('sounds/${s.name}.wav'));
+          list.add(p);
+        }
+        _players[s] = list;
       }
     } catch (e) {
       debugPrint('Sfx init xatosi: $e');
@@ -32,6 +44,13 @@ class Sfx {
 
   void play(Sound s) {
     if (!enabled) return;
-    _pools[s]?.start().ignore();
+    final list = _players[s];
+    if (list == null || list.isEmpty) return;
+    final i = (_next[s] ?? 0) % list.length;
+    _next[s] = i + 1;
+    final p = list[i];
+    p.stop().then((_) => p.resume()).catchError((Object e) {
+      debugPrint('Sfx play xatosi: $e');
+    });
   }
 }

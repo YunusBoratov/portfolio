@@ -87,6 +87,16 @@ void main() {
     expect(g.score, greaterThanOrEqualTo(100));
   });
 
+  test('har 6 qatorda daraja oshadi, 1-darajada tushish 0.5 soniya', () {
+    final g = GameState(rng: Random(1));
+    expect(GameState.linesPerLevel, 6);
+    expect(g.fallInterval.inMilliseconds, 500);
+    g.lines = 5;
+    expect(g.level, 1);
+    g.lines = 6;
+    expect(g.level, 2);
+  });
+
   test('daraja oshadi va tushish tezlashadi', () {
     final g = GameState(rng: Random(1));
     final slow = g.fallInterval;
@@ -94,7 +104,7 @@ void main() {
     expect(g.level, 4);
     expect(g.fallInterval < slow, isTrue);
     g.lines = 10000;
-    expect(g.fallInterval.inMilliseconds, 90);
+    expect(g.fallInterval.inMilliseconds, 60);
   });
 
   test('levelUp xabari: qator tozalanib daraja oshsa', () {
@@ -139,19 +149,8 @@ void main() {
     }
     g.gameOver = true;
     g.clearBottomRows(4);
-    expect(g.usedRevive, isTrue);
     expect(g.gameOver, isFalse);
     expect(g.board[0].every((v) => v == null), isTrue);
-  });
-
-  test('bomba faqat o\'rnashgan bloklarni o\'chiradi', () {
-    final g = GameState(rng: Random(1));
-    for (var r = h - 3; r < h; r++) {
-      fillRow(g, r, holeAt: 9);
-    }
-    expect(g.bomb(h - 2, 1).length, 9);
-    expect(g.bomb(h - 1, 0).length, 0);
-    expect(g.bomb(0, 0), isEmpty);
   });
 
   test('tasodifiy shakllar: hammasi 1–4 katak va maydonga sig\'adi', () {
