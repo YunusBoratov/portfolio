@@ -16,34 +16,36 @@ Asosiy til: **English (United States)**. Rus va o'zbek tillarini "Manage transla
 
 **App name** (30 belgigacha):
 ```
-Blokky – Block Puzzle Game
+Blokky – Falling Blocks Puzzle
 ```
 
 **Short description** (80 belgigacha):
 ```
-Relaxing block puzzle: fill rows and columns, clear the board and beat your best!
+Falling blocks puzzle: clear lines, survive the speed-up and beat your best!
 ```
 
 **Full description**:
 ```
-Blokky is a simple, relaxing and addictive block puzzle game. Drag colorful blocks onto the 8×8 board, fill complete rows or columns and watch them clear!
+Blokky is a fast and addictive falling blocks puzzle. Colorful blocks fall from the top: move and rotate them, fill complete rows and watch them clear!
 
 HOW TO PLAY
-• Drag the blocks onto the board.
-• Fill a full row or column to clear it.
-• Clear several lines at once or in a row for combo bonuses.
-• The game ends when there is no room for any block. Plan ahead!
+• Move blocks left and right, rotate them and drop them down.
+• Fill a full row to clear it and score points.
+• You never know which block comes next: think fast!
+• Every 8 cleared rows the level goes up and blocks fall faster.
+• The game ends when the blocks reach the top.
 
 FEATURES
-• Easy to learn, hard to master: great for all ages
-• Combos and a big bonus for clearing the whole board
-• 💣 Bombs: blast a 3×3 area when you get stuck
+• Small, varied blocks from 1 to 4 cells
+• Endless levels with growing speed
+• Your best score is saved
+• 📺 Stuck? Watch a short video to clear the 4 bottom rows
+• 💣 Bombs: blast a 3×3 area
 • 🎁 Daily bonus: come back every day for more bombs
-• Smooth controls and satisfying sound effects
+• Swipe or button controls, satisfying sounds
 • Play offline: no Wi-Fi needed
-• Small download size, works on older phones
 
-Train your brain, relax and beat your best score with Blokky!
+How long can you survive? Beat your best score in Blokky!
 ```
 
 ---
@@ -52,34 +54,36 @@ Train your brain, relax and beat your best score with Blokky!
 
 **Название**:
 ```
-Blokky – Блок пазл
+Blokky – Падающие блоки
 ```
 
 **Краткое описание**:
 ```
-Расслабляющий блок-пазл: заполняйте ряды, очищайте поле и бейте рекорды!
+Падающие блоки: собирайте ряды, выдержите ускорение и побейте рекорд!
 ```
 
 **Полное описание**:
 ```
-Blokky: простая, расслабляющая и затягивающая головоломка с блоками. Перетаскивайте цветные блоки на поле 8×8, заполняйте ряды и столбцы и смотрите, как они исчезают!
+Blokky: быстрая и затягивающая головоломка с падающими блоками. Цветные блоки падают сверху: двигайте и поворачивайте их, собирайте полные ряды и смотрите, как они исчезают!
 
 КАК ИГРАТЬ
-• Перетаскивайте блоки на поле.
-• Заполните ряд или столбец целиком, чтобы очистить его.
-• Очищайте несколько линий сразу или подряд и получайте комбо-бонусы.
-• Игра заканчивается, когда ни один блок не помещается. Думайте наперёд!
+• Двигайте блоки влево и вправо, поворачивайте и сбрасывайте вниз.
+• Заполните ряд целиком, чтобы убрать его и получить очки.
+• Следующий блок неизвестен: думайте быстро!
+• Каждые 8 рядов уровень растёт, и блоки падают быстрее.
+• Игра заканчивается, когда блоки доходят до верха.
 
 ОСОБЕННОСТИ
-• Легко научиться, сложно стать мастером: подходит для всех возрастов
-• Комбо и большой бонус за полную очистку поля
-• 💣 Бомбы: взорвите область 3×3, если застряли
+• Небольшие разнообразные блоки от 1 до 4 клеток
+• Бесконечные уровни с растущей скоростью
+• Ваш рекорд сохраняется
+• 📺 Застряли? Посмотрите короткое видео и уберите 4 нижних ряда
+• 💣 Бомбы: взорвите область 3×3
 • 🎁 Ежедневный бонус: заходите каждый день за бомбами
-• Плавное управление и приятные звуки
+• Управление свайпами или кнопками, приятные звуки
 • Играйте без интернета
-• Маленький размер, работает на старых телефонах
 
-Тренируйте мозг, отдыхайте и бейте свой рекорд в Blokky!
+Сколько вы продержитесь? Побейте свой рекорд в Blokky!
 ```
 
 ---
@@ -88,34 +92,36 @@ Blokky: простая, расслабляющая и затягивающая �
 
 **Nomi**:
 ```
-Blokky – Blok boshqotirma
+Blokky – Tushuvchi bloklar
 ```
 
 **Qisqa tavsif**:
 ```
-Bloklarni joylang, qator va ustunlarni tozalang, rekordingizni yangilang!
+Tushayotgan bloklardan qator yig'ing, tezlikka dosh bering, rekord o'rnating!
 ```
 
 **To'liq tavsif**:
 ```
-Blokky: oddiy, tinchlantiruvchi va qiziqarli blok boshqotirma o'yini. Rangli bloklarni 8×8 maydonga joylang, qator yoki ustunni to'ldiring va ular qanday yo'qolishini tomosha qiling!
+Blokky: tez va qiziqarli tushayotgan bloklar o'yini. Rangli bloklar tepadan tushadi: ularni suring, buring va to'liq qator yig'ing, qator o'chib ketadi!
 
 QANDAY O'YNALADI
-• Bloklarni maydonga sudrab qo'ying.
-• Qator yoki ustunni to'liq to'ldirsangiz, u tozalanadi.
-• Bir nechta qatorni birdaniga yoki ketma-ket tozalab, combo bonus oling.
-• Hech bir blok sig'masa, o'yin tugaydi. Oldindan o'ylang!
+• Bloklarni chapga-o'ngga suring, buring va pastga tashlang.
+• Qatorni to'liq to'ldirsangiz, u o'chadi va ball olasiz.
+• Keyingi blok qanday bo'lishi noma'lum: tez o'ylang!
+• Har 8 qatordan keyin daraja oshadi, bloklar tezroq tushadi.
+• Bloklar tepaga yetsa, o'yin tugaydi.
 
 IMKONIYATLAR
-• O'rganish oson, usta bo'lish qiyin: har qanday yoshga mos
-• Combo va maydonni to'liq tozalash uchun katta bonus
-• 💣 Bombalar: qiyin vaziyatda 3×3 maydonni portlating
+• 1 dan 4 katakkacha bo'lgan kichik va xilma-xil bloklar
+• Cheksiz darajalar, tezlik oshib boradi
+• Rekordingiz saqlanadi
+• 📺 Qiyin bo'lsa, qisqa video ko'rib, pastki 4 qatorni tozalang
+• 💣 Bombalar: 3×3 maydonni portlating
 • 🎁 Kunlik bonus: har kuni kirib, bomba oling
-• Qulay boshqaruv va yoqimli ovozlar
+• Barmoq yoki tugmalar bilan boshqarish, yoqimli ovozlar
 • Internetsiz o'ynang
-• Kichik hajm, eski telefonlarda ham ishlaydi
 
-Miyangizni charxlang, dam oling va Blokky'da rekordingizni yangilang!
+Qancha chiday olasiz? Blokky'da rekordingizni yangilang!
 ```
 
 ---

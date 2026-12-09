@@ -108,7 +108,7 @@ fgph = background(1024, 500)
 draw_grid(fgph, 790, 250, 120)
 d = ImageDraw.Draw(fgph)
 d.text((70, 150), 'Blokky', font=font(130), fill=(255, 255, 255))
-d.text((76, 310), 'Block Puzzle', font=font(56), fill=(255, 212, 59))
+d.text((76, 310), 'Falling Blocks', font=font(56), fill=(255, 212, 59))
 fgph.convert('RGB').save(os.path.join(ROOT, 'store', 'feature_graphic_1024x500.png'))
 
 print('OK')

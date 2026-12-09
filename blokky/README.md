@@ -1,13 +1,17 @@
 # Blokky 🧩
 
-8x8 maydonga bloklarni sudrab joylashtirib, to'lgan qator va ustunlarni tozalaydigan puzzle o'yin.
+Tepadan tushadigan bloklar o'yini: bloklarni surib, burib, to'liq qator yig'asiz.
 Daromad AdMob reklamasidan keladi. **Server kerak emas**: o'yin to'liq oflayn ishlaydi.
 
 ## Imkoniyatlar
-- Combo va maydonni to'liq tozalash bonusi
+- 1–4 katakli kichik shakllar, keyingi shakl oldindan ko'rinmaydi
+- Har 8 qatordan keyin daraja oshadi va tushish tezlashadi
+- Rekord telefonda saqlanadi
+- 📺 Reklama ko'rib pastki 4 qatorni tozalash (o'yinchi o'zi xohlasa)
 - 💣 Bomba: 3×3 maydonni portlatadi
 - 🎁 Kunlik bonus: 7 kunlik zanjir, reklama ko'rsa ×2
-- 🔊 Ovozlar (`tool/generate_sounds.py` bilan yaratilgan), o'chirib-yoqish tugmasi
+- Boshqaruv: tugmalar yoki barmoq (bosish — burish, surish — harakat, pastga tez surish — tashlash)
+- 🔊 Ovozlar (`tool/generate_sounds.py` bilan yaratilgan)
 - Ingliz, o'zbek va rus tillari (telefon tiliga qarab)
 
 ## Reklama joylari
@@ -15,7 +19,7 @@ Daromad AdMob reklamasidan keladi. **Server kerak emas**: o'yin to'liq oflayn is
 |---|---|
 | Banner | Ekranning pastida |
 | Interstitial | Har 2 o'yindan keyin, kamida 90 soniya oralig'ida |
-| Rewarded | O'yinni davom ettirish, kunlik bonusni ×2 qilish, +1 bomba |
+| Rewarded | Pastki 4 qatorni tozalash (o'yin davomida va tugaganda), kunlik bonus ×2, +1 bomba |
 
 ## Build (kompyuter kerak emas)
 GitHub Actions `blokky/` papkasidagi har bir o'zgarishda avtomatik ravishda:
@@ -45,7 +49,7 @@ Shundan keyin har bir build'da **`blokky-playstore-aab`** artefakti chiqadi.
 
 ### 3. Play Console
 1. play.google.com/console → ro'yxatdan o'tish ($25), shaxsni tasdiqlash.
-2. **Create app** → nomi `Blokky – Block Puzzle Game`, Game, Free.
+2. **Create app** → nomi `Blokky – Falling Blocks Puzzle`, Game, Free.
 3. Matnlar va javoblar: `store/listing.md`.
 4. Rasmlar: `store/play_icon_512.png`, `store/feature_graphic_1024x500.png` va telefoningizdagi skrinshotlar.
 
