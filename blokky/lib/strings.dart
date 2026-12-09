@@ -10,11 +10,21 @@ class S {
         _ => en,
       };
 
-  static String get noSpace => _t('No space left!', 'Joy qolmadi!', 'Нет места!');
+  static String get gameOver => _t('Game over', "O'yin tugadi", 'Игра окончена');
   static String get score => _t('Score', 'Ball', 'Очки');
   static String get best => _t('Best', 'Rekord', 'Рекорд');
-  static String get watchAdToContinue => _t('Watch ad to continue',
-      "Reklama ko'rib davom etish", 'Продолжить за рекламу');
+  static String get watchAdToContinue => _t('Watch ad: clear 4 rows & continue',
+      "Reklama: 4 qatorni tozalab davom etish",
+      'Реклама: убрать 4 ряда и продолжить');
+  static String get clearRowsAd => _t('−4 rows', '−4 qator', '−4 ряда');
+  static String get clearRowsQuestion => _t(
+      'Watch an ad to clear the 4 bottom rows?',
+      "Reklama ko'rib, eng pastki 4 qatorni tozalaysizmi?",
+      'Посмотреть рекламу и убрать 4 нижних ряда?');
+  static String get level => _t('Level', 'Daraja', 'Уровень');
+  static String levelUp(int n) => _t('Level $n!', '$n-daraja!', 'Уровень $n!');
+  static String get paused => _t('Paused', 'Pauza', 'Пауза');
+  static String get resume => _t('Resume', 'Davom etish', 'Продолжить');
   static String get playAgain => _t('Play again', 'Qaytadan boshlash', 'Играть снова');
   static String get restart => _t('Restart', 'Qaytadan', 'Заново');
   static String get dailyBonus =>

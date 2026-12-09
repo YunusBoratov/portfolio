@@ -1,16 +1,18 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../ads/ad_manager.dart';
 import '../game/daily_bonus.dart';
 import '../game/game_logic.dart';
-import '../game/pieces.dart';
 import '../services/progress.dart';
 import '../services/sound.dart';
 import '../strings.dart';
+import 'board_painter.dart';
 import 'daily_bonus_dialog.dart';
 import 'widgets.dart';
 
@@ -21,34 +23,53 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen>
+    with SingleTickerProviderStateMixin {
   final GameState game = GameState();
-  final GlobalKey _boardKey = GlobalKey();
-
   final Progress progress = Progress.instance;
   late int best = progress.best;
-  bool gameOver = false;
 
-  /// Bomba rejimi: maydondagi katak bosilsa, 3x3 portlaydi.
+  late final Ticker _ticker;
+  late final AppLifecycleListener _lifecycle;
+  Duration _lastTick = Duration.zero;
+  double _fallAcc = 0;
+
+  bool _userPaused = false;
+  bool _adPaused = false;
+  bool _dialogOpen = false;
   bool _bombMode = false;
+  bool _showGameOver = false;
 
   /// Board katagining o'lchami (px), layout paytida hisoblanadi.
-  double _cell = 40;
+  double _cell = 20;
 
-  // Sudrab olib kelinayotgan shakl uchun oldindan ko'rinish.
-  int? _hoverIndex;
-  int _hoverRow = 0;
-  int _hoverCol = 0;
+  // Barmoq bilan surish
+  double _dragDx = 0;
+  double _dragDy = 0;
+  bool _dragLanded = false;
 
-  /// Endigina tozalangan kataklar (qisqa oq chaqnash effekti uchun).
-  Set<(int, int)> _flashing = {};
+  // Effektlar
+  Set<int> _flashRows = {};
+  Set<(int, int)> _flashCells = {};
+  String? _toast;
+  Timer? _toastTimer;
 
   BannerAd? _banner;
   bool _bannerLoaded = false;
 
+  /// Shakl hozir tushib turibdimi (pauza, reklama, oyna yo'q).
+  bool get _running =>
+      !game.gameOver &&
+      !_userPaused &&
+      !_adPaused &&
+      !_dialogOpen &&
+      !_bombMode;
+
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker(_onTick)..start();
+    _lifecycle = AppLifecycleListener(onInactive: _onAppInactive);
     AdManager.instance.ready.then((ok) {
       if (ok && mounted) _loadBanner();
     });
@@ -57,130 +78,157 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    _ticker.dispose();
+    _lifecycle.dispose();
+    _toastTimer?.cancel();
     _banner?.dispose();
     super.dispose();
   }
 
-  // ---------------- Kunlik bonus ----------------
-
-  Future<void> _maybeShowDailyBonus() async {
-    final day = progress.claimableDay;
-    if (day == null || !mounted) return;
-    // Mukofotli reklama yuklanishiga biroz vaqt beramiz (×2 tugmasi uchun).
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    final multiplier = await showDialog<int>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DailyBonusDialog(day: day),
-    );
-    if (multiplier == null || !mounted) return;
-    final amount = DailyBonus.rewardFor(day);
-    void give(int n) {
-      if (!mounted) return;
-      Sfx.instance.play(Sound.bonus);
-      setState(() => progress.claimDailyBonus(day, n));
-    }
-
-    if (multiplier == 2) {
-      AdManager.instance.showRewarded(
-        onRewarded: () => give(amount * 2),
-        onNotRewarded: () => give(amount),
-      );
-    } else {
-      give(amount);
+  /// Telefon qulflansa yoki boshqa ilovaga o'tilsa, o'yin pauzaga tushadi.
+  void _onAppInactive() {
+    if (!_adPaused && !game.gameOver && !_dialogOpen && mounted) {
+      setState(() => _userPaused = true);
     }
   }
 
-  // ---------------- Bomba ----------------
+  // ---------------- O'yin sikli ----------------
 
-  void _onBombButton() {
-    Sfx.instance.play(Sound.tap);
-    if (_bombMode) {
-      _exitBombMode();
-      return;
-    }
-    if (progress.bombs > 0) {
-      setState(() {
-        _bombMode = true;
-        gameOver = false;
-      });
-    } else {
-      _offerBombForAd();
+  void _onTick(Duration elapsed) {
+    final dtMs = (elapsed - _lastTick).inMicroseconds / 1000.0;
+    _lastTick = elapsed;
+    if (!_running) return;
+    _fallAcc += dtMs;
+    if (_fallAcc >= game.fallInterval.inMilliseconds) {
+      _fallAcc = 0;
+      _apply(game.step());
     }
   }
 
-  void _exitBombMode() {
-    setState(() {
-      _bombMode = false;
-      gameOver = game.isGameOver;
-    });
-  }
-
-  void _offerBombForAd() {
-    if (!AdManager.instance.rewardedReady.value) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${S.noBombs}. ${S.comeBackTomorrow}')),
-      );
-      return;
-    }
-    showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kBoardColor,
-        title: Text(S.noBombs),
-        content: Text(S.watchAdForBomb),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(S.cancel)),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(S.watch)),
-        ],
-      ),
-    ).then((yes) {
-      if (yes != true) return;
-      AdManager.instance.showRewarded(onRewarded: () {
-        if (!mounted) return;
+  void _apply(StepResult r) {
+    if (r.landed) {
+      _fallAcc = 0;
+      if (r.lines > 0) {
+        Sfx.instance.play(r.lines >= 3 ? Sound.combo : Sound.clear);
+        HapticFeedback.mediumImpact();
+        _flash(rows: r.clearedRows.toSet());
+      } else {
+        Sfx.instance.play(Sound.place);
+      }
+      if (r.levelUp) {
         Sfx.instance.play(Sound.bonus);
-        setState(() => progress.bombs = progress.bombs + 1);
-      });
-    });
+        _showToast(S.levelUp(game.level));
+      }
+      if (game.score > best) {
+        best = game.score;
+        progress.best = best;
+      }
+    }
+    if (game.score > best) best = game.score;
+    if (r.gameOver) _onGameOver();
+    setState(() {});
   }
 
-  void _useBomb(int r, int c) {
-    final cleared = game.bomb(r, c);
-    if (cleared.isEmpty) return; // Bo'sh joyga bomba sarflanmaydi
-    Sfx.instance.play(Sound.bomb);
+  void _onGameOver() {
+    progress.best = best;
+    Sfx.instance.play(Sound.gameover);
     HapticFeedback.heavyImpact();
-    setState(() {
-      progress.bombs = progress.bombs - 1;
-      _bombMode = false;
-      _flashing = cleared;
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted && game.gameOver) setState(() => _showGameOver = true);
     });
-    Future.delayed(const Duration(milliseconds: 250), () {
-      if (mounted) setState(() => _flashing = {});
-    });
-    _checkGameOver();
   }
 
-  void _checkGameOver() {
-    if (!game.isGameOver) return;
-    Future.delayed(const Duration(milliseconds: 450), () {
-      if (mounted && game.isGameOver && !_bombMode) {
-        Sfx.instance.play(Sound.gameover);
-        setState(() => gameOver = true);
+  void _flash({Set<int> rows = const {}, Set<(int, int)> cells = const {}}) {
+    _flashRows = rows;
+    _flashCells = cells;
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (mounted) {
+        setState(() {
+          _flashRows = {};
+          _flashCells = {};
+        });
       }
     });
   }
 
-  void _toggleSound() {
-    setState(() {
-      progress.soundOn = !progress.soundOn;
-      Sfx.instance.enabled = progress.soundOn;
+  void _showToast(String text) {
+    _toastTimer?.cancel();
+    setState(() => _toast = text);
+    _toastTimer = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _toast = null);
     });
-    Sfx.instance.play(Sound.tap);
+  }
+
+  // ---------------- Boshqaruv ----------------
+
+  void _left() {
+    if (_running && game.moveLeft()) setState(() {});
+  }
+
+  void _right() {
+    if (_running && game.moveRight()) setState(() {});
+  }
+
+  void _rotate() {
+    if (_running && game.rotate()) {
+      Sfx.instance.play(Sound.tap);
+      setState(() {});
+    }
+  }
+
+  StepResult? _softDrop() {
+    if (!_running) return null;
+    _fallAcc = 0;
+    final r = game.softDrop();
+    _apply(r);
+    return r;
+  }
+
+  void _hardDrop() {
+    if (!_running) return;
+    HapticFeedback.lightImpact();
+    _apply(game.hardDrop());
+  }
+
+  void _onPanUpdate(DragUpdateDetails d) {
+    if (_bombMode) return;
+    _dragDx += d.delta.dx;
+    while (_dragDx > _cell) {
+      _dragDx -= _cell;
+      _right();
+    }
+    while (_dragDx < -_cell) {
+      _dragDx += _cell;
+      _left();
+    }
+    if (_dragLanded) return;
+    _dragDy = max(0, _dragDy + d.delta.dy);
+    while (_dragDy > _cell) {
+      _dragDy -= _cell;
+      final r = _softDrop();
+      if (r == null || r.landed) {
+        _dragLanded = true; // Keyingi shakl shu harakat bilan tushib ketmasin
+        break;
+      }
+    }
+  }
+
+  void _onPanEnd(DragEndDetails d) {
+    final v = d.velocity.pixelsPerSecond;
+    if (!_dragLanded && v.dy > 1500 && v.dy > v.dx.abs() * 2) _hardDrop();
+  }
+
+  void _restart() {
+    AdManager.instance.onGameFinished(() {
+      if (!mounted) return;
+      setState(() {
+        game.reset();
+        _showGameOver = false;
+        _userPaused = false;
+        _bombMode = false;
+        _fallAcc = 0;
+      });
+    });
   }
 
   // ---------------- Reklama ----------------
@@ -202,88 +250,170 @@ class _GameScreenState extends State<GameScreen> {
     )..load();
   }
 
-  void _restart() {
-    AdManager.instance.onGameFinished(() {
+  /// O'yin davomida: o'yinchi o'zi xohlasa, reklama ko'rib pastki 4 qatorni tozalaydi.
+  Future<void> _askClearRows() async {
+    if (!AdManager.instance.rewardedReady.value || game.gameOver) return;
+    setState(() => _dialogOpen = true);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kBoardColor,
+        title: Text('📺 ${S.clearRowsAd}'),
+        content: Text(S.clearRowsQuestion),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(S.cancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(S.watch)),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _dialogOpen = false);
+    if (yes == true) _watchAdClearRows();
+  }
+
+  void _watchAdClearRows() {
+    setState(() => _adPaused = true);
+    AdManager.instance.showRewarded(
+      onRewarded: () {
+        if (!mounted) return;
+        Sfx.instance.play(Sound.bomb);
+        HapticFeedback.heavyImpact();
+        setState(() {
+          game.clearBottomRows(4);
+          _adPaused = false;
+          _userPaused = false;
+          _showGameOver = game.gameOver;
+          _fallAcc = 0;
+          _flash(rows: {
+            for (var r = GameState.height - 4; r < GameState.height; r++) r
+          });
+        });
+      },
+      onNotRewarded: () {
+        if (mounted) setState(() => _adPaused = false);
+      },
+    );
+  }
+
+  // ---------------- Kunlik bonus ----------------
+
+  Future<void> _maybeShowDailyBonus() async {
+    final day = progress.claimableDay;
+    if (day == null || !mounted) return;
+    setState(() => _dialogOpen = true);
+    // Mukofotli reklama yuklanishiga biroz vaqt beramiz (×2 tugmasi uchun).
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+    final multiplier = await showDialog<int>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => DailyBonusDialog(day: day),
+    );
+    if (!mounted) return;
+    setState(() => _dialogOpen = false);
+    if (multiplier == null) return;
+    final amount = DailyBonus.rewardFor(day);
+    void give(int n) {
       if (!mounted) return;
+      Sfx.instance.play(Sound.bonus);
       setState(() {
-        game.reset();
-        gameOver = false;
-        _bombMode = false;
+        progress.claimDailyBonus(day, n);
+        _adPaused = false;
       });
-    });
-  }
+    }
 
-  void _revive() {
-    AdManager.instance.showRewarded(onRewarded: () {
-      if (!mounted) return;
-      setState(() {
-        game.revive();
-        gameOver = game.isGameOver;
-      });
-    });
-  }
-
-  // ---------------- Sudrash (drag & drop) ----------------
-
-  /// Shakl barmoqdan yuqorida ko'rinadi, shunda barmoq uni to'sib qo'ymaydi.
-  double get _lift => _cell * 1.2;
-
-  /// Barmoq joyidan shaklning chap yuqori burchagigacha bo'lgan siljish.
-  Offset _visualShift(Piece p) =>
-      Offset(-p.cols * _cell / 2, -p.rows * _cell - _lift);
-
-  (int, int)? _cellFor(Piece p, Offset pointer) {
-    final box = _boardKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null) return null;
-    final local = box.globalToLocal(pointer + _visualShift(p));
-    return ((local.dy / _cell).round(), (local.dx / _cell).round());
-  }
-
-  void _updateHover(int index, Offset pointer) {
-    final p = game.tray[index];
-    if (p == null) return;
-    final cell = _cellFor(p, pointer);
-    if (cell == null) return;
-    final (r, c) = cell;
-    if (_hoverIndex == index && _hoverRow == r && _hoverCol == c) return;
-    setState(() {
-      _hoverIndex = index;
-      _hoverRow = r;
-      _hoverCol = c;
-    });
-  }
-
-  void _drop(int index, Offset pointer) {
-    final p = game.tray[index];
-    final cell = p == null ? null : _cellFor(p, pointer);
-    setState(() => _hoverIndex = null);
-    if (cell == null) return;
-
-    final result = game.place(index, cell.$1, cell.$2);
-    if (result == null) return;
-
-    if (result.linesCleared > 0) {
-      HapticFeedback.mediumImpact();
-      Sfx.instance.play(game.combo > 1 ? Sound.combo : Sound.clear);
+    if (multiplier == 2) {
+      setState(() => _adPaused = true);
+      AdManager.instance.showRewarded(
+        onRewarded: () => give(amount * 2),
+        onNotRewarded: () => give(amount),
+      );
     } else {
-      HapticFeedback.selectionClick();
-      Sfx.instance.play(Sound.place);
+      give(amount);
     }
+  }
 
+  // ---------------- Bomba ----------------
+
+  void _onBombButton() {
+    if (game.gameOver) return;
+    Sfx.instance.play(Sound.tap);
+    if (_bombMode) {
+      setState(() => _bombMode = false);
+    } else if (progress.bombs > 0) {
+      setState(() => _bombMode = true);
+    } else {
+      _offerBombForAd();
+    }
+  }
+
+  Future<void> _offerBombForAd() async {
+    if (!AdManager.instance.rewardedReady.value) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${S.noBombs}. ${S.comeBackTomorrow}')),
+      );
+      return;
+    }
+    setState(() => _dialogOpen = true);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kBoardColor,
+        title: Text(S.noBombs),
+        content: Text(S.watchAdForBomb),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(S.cancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(S.watch)),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _dialogOpen = false);
+    if (yes != true) return;
+    setState(() => _adPaused = true);
+    AdManager.instance.showRewarded(
+      onRewarded: () {
+        if (!mounted) return;
+        Sfx.instance.play(Sound.bonus);
+        setState(() {
+          progress.bombs = progress.bombs + 1;
+          _adPaused = false;
+        });
+      },
+      onNotRewarded: () {
+        if (mounted) setState(() => _adPaused = false);
+      },
+    );
+  }
+
+  void _bombAt(Offset local) {
+    final r = (local.dy / _cell).floor();
+    final c = (local.dx / _cell).floor();
+    final cleared = game.bomb(r, c);
+    if (cleared.isEmpty) return; // Bo'sh joyga bomba sarflanmaydi
+    Sfx.instance.play(Sound.bomb);
+    HapticFeedback.heavyImpact();
     setState(() {
-      _flashing = result.clearedCells;
-      if (game.score > best) {
-        best = game.score;
-        progress.best = best;
-      }
+      progress.bombs = progress.bombs - 1;
+      _bombMode = false;
+      _flash(cells: cleared);
     });
+  }
 
-    if (result.clearedCells.isNotEmpty) {
-      Future.delayed(const Duration(milliseconds: 250), () {
-        if (mounted) setState(() => _flashing = {});
-      });
-    }
-    _checkGameOver();
+  void _toggleSound() {
+    setState(() {
+      progress.soundOn = !progress.soundOn;
+      Sfx.instance.enabled = progress.soundOn;
+    });
+    Sfx.instance.play(Sound.tap);
   }
 
   // ---------------- UI ----------------
@@ -298,31 +428,18 @@ class _GameScreenState extends State<GameScreen> {
             Column(
               children: [
                 _header(),
+                _toolbar(),
                 Expanded(
-                  child: LayoutBuilder(builder: (context, cons) {
-                    final side =
-                        min(cons.maxWidth - 24, (cons.maxHeight - 40) * 0.62);
-                    _cell = side / GameState.size;
-                    return Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          height: 28,
-                          child: _bombMode
-                              ? Text(S.bombHint,
-                                  style: const TextStyle(
-                                      fontSize: 16,
-                                      color: Color(0xFFFFA94D),
-                                      fontWeight: FontWeight.w600))
-                              : null,
-                        ),
-                        _board(side),
-                        SizedBox(height: _cell * 0.6),
-                        _tray(),
-                      ],
-                    );
-                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: LayoutBuilder(builder: (context, cons) {
+                      _cell = min(cons.maxWidth / GameState.width,
+                          cons.maxHeight / GameState.height);
+                      return Center(child: _board());
+                    }),
+                  ),
                 ),
+                _controls(),
                 if (_banner != null && _bannerLoaded)
                   SizedBox(
                     width: _banner!.size.width.toDouble(),
@@ -331,7 +448,8 @@ class _GameScreenState extends State<GameScreen> {
                   ),
               ],
             ),
-            if (gameOver) _gameOverOverlay(),
+            if (_userPaused && !game.gameOver) _pauseOverlay(),
+            if (_showGameOver) _gameOverOverlay(),
           ],
         ),
       ),
@@ -340,246 +458,265 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _header() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 4, 4),
+      padding: const EdgeInsets.fromLTRB(14, 6, 4, 0),
       child: Row(
         children: [
           const Icon(Icons.emoji_events, color: Color(0xFFFFD43B)),
           const SizedBox(width: 6),
           Text('$best',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
           Expanded(
             child: Center(
-              child: Text(
-                '${game.score}',
-                style:
-                    const TextStyle(fontSize: 36, fontWeight: FontWeight.w800),
-              ),
+              child: Text('${game.score}',
+                  style: const TextStyle(
+                      fontSize: 34, fontWeight: FontWeight.w800)),
             ),
           ),
-          _bombButton(),
           IconButton(
             icon: Icon(progress.soundOn ? Icons.volume_up : Icons.volume_off),
             onPressed: _toggleSound,
           ),
           IconButton(
-            tooltip: S.restart,
-            icon: const Icon(Icons.refresh),
-            onPressed: _restart,
+            icon: const Icon(Icons.pause_rounded),
+            onPressed: game.gameOver
+                ? null
+                : () => setState(() => _userPaused = true),
           ),
         ],
       ),
     );
   }
 
-  Widget _bombButton() {
-    final n = progress.bombs;
+  Widget _toolbar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Row(
+        children: [
+          _pill(
+            onTap: _onBombButton,
+            color: _bombMode ? const Color(0xFFFFA94D) : kBoardColor,
+            child: Text('💣 ${progress.bombs > 0 ? progress.bombs : '+'}',
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 8),
+          _pill(
+            color: kBoardColor,
+            child: Text('${S.level} ${game.level}',
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w600)),
+          ),
+          const Spacer(),
+          ValueListenableBuilder<bool>(
+            valueListenable: AdManager.instance.rewardedReady,
+            builder: (context, ready, _) => _pill(
+              onTap: ready && !game.gameOver ? _askClearRows : null,
+              color: ready ? const Color(0xFF2F9E44) : kBoardColor,
+              child: Text('📺 ${S.clearRowsAd}',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: ready ? Colors.white : Colors.white38)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(
+      {required Widget child, required Color color, VoidCallback? onTap}) {
     return Material(
-      color: _bombMode ? const Color(0xFFFFA94D) : kBoardColor,
+      color: color,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: _onBombButton,
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('💣', style: TextStyle(fontSize: 18)),
-              const SizedBox(width: 4),
-              Text(n > 0 ? '$n' : '+',
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700)),
-            ],
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: child,
         ),
       ),
     );
   }
 
-  Widget _board(double side) {
-    // Oldindan ko'rinish: shakl qayerga tushadi va qaysi qatorlar tozalanadi.
-    final hoverPiece = _hoverIndex == null ? null : game.tray[_hoverIndex!];
-    final validHover = hoverPiece != null &&
-        game.canPlace(hoverPiece, _hoverRow, _hoverCol);
-    final ghost = validHover
-        ? {for (final (r, c) in hoverPiece.cells) (_hoverRow + r, _hoverCol + c)}
-        : <(int, int)>{};
-    final willClear = validHover
-        ? game.cellsClearedIf(hoverPiece, _hoverRow, _hoverCol)
-        : <(int, int)>{};
-
-    return DragTarget<int>(
-      onWillAcceptWithDetails: (_) => true,
-      onMove: (d) => _updateHover(d.data, d.offset),
-      onLeave: (_) => setState(() => _hoverIndex = null),
-      onAcceptWithDetails: (d) => _drop(d.data, d.offset),
-      builder: (context, candidate, rejected) {
-        return Container(
-          key: _boardKey,
-          width: side,
-          height: side,
+  Widget _board() {
+    final w = _cell * GameState.width;
+    final h = _cell * GameState.height;
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        Container(
           decoration: BoxDecoration(
             color: kBoardColor,
-            borderRadius: BorderRadius.circular(_cell * 0.2),
+            borderRadius: BorderRadius.circular(_cell * 0.3),
+            border: _bombMode
+                ? Border.all(color: const Color(0xFFFFA94D), width: 2)
+                : null,
           ),
-          child: Column(
-            children: [
-              for (var r = 0; r < GameState.size; r++)
-                Row(
-                  children: [
-                    for (var c = 0; c < GameState.size; c++)
-                      SizedBox(
-                        width: _cell,
-                        height: _cell,
-                        child: _bombMode
-                            ? GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => _useBomb(r, c),
-                                child: _cellWidget(
-                                    r, c, hoverPiece, ghost, willClear),
-                              )
-                            : _cellWidget(r, c, hoverPiece, ghost, willClear),
-                      ),
-                  ],
-                ),
-            ],
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (d) {
+              if (_bombMode) {
+                _bombAt(d.localPosition);
+              } else {
+                _rotate();
+              }
+            },
+            onPanStart: (_) {
+              _dragDx = 0;
+              _dragDy = 0;
+              _dragLanded = false;
+            },
+            onPanUpdate: _onPanUpdate,
+            onPanEnd: _onPanEnd,
+            child: CustomPaint(
+              size: Size(w, h),
+              painter: BoardPainter(
+                game: game,
+                flashRows: _flashRows,
+                flashCells: _flashCells,
+              ),
+            ),
           ),
-        );
-      },
+        ),
+        if (_bombMode)
+          Positioned(
+            top: 8,
+            child: _label(S.bombHint, const Color(0xFFFFA94D)),
+          ),
+        if (_toast != null)
+          Positioned(
+            top: h * 0.3,
+            child: _label(_toast!, const Color(0xFF6C5CE7)),
+          ),
+      ],
     );
   }
 
-  Widget _cellWidget(int r, int c, Piece? hoverPiece, Set<(int, int)> ghost,
-      Set<(int, int)> willClear) {
-    if (_flashing.contains((r, c))) {
-      return BlockTile(color: Colors.white, size: _cell);
-    }
-    final value = game.board[r][c];
-    if (willClear.contains((r, c))) {
-      // Tozalanadigan qator shu shakl rangida yonadi.
-      return BlockTile(
-          color: kPieceColors[hoverPiece!.colorIndex], size: _cell);
-    }
-    if (value != null) {
-      return BlockTile(color: kPieceColors[value], size: _cell);
-    }
-    if (ghost.contains((r, c))) {
-      return Opacity(
-        opacity: 0.4,
-        child: BlockTile(
-            color: kPieceColors[hoverPiece!.colorIndex], size: _cell),
-      );
-    }
-    return Container(
-      margin: EdgeInsets.all(_cell * 0.05),
-      decoration: BoxDecoration(
-        color: kEmptyCell,
-        borderRadius: BorderRadius.circular(_cell * 0.18),
+  Widget _label(String text, Color color) {
+    return IgnorePointer(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(text,
+            style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: Colors.white)),
       ),
     );
   }
 
-  Widget _tray() {
-    final trayCell = _cell * 0.55;
-    return SizedBox(
-      height: trayCell * 5 + 8,
+  Widget _controls() {
+    return Padding(
+      padding: const EdgeInsets.all(10),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          for (var i = 0; i < GameState.traySize; i++)
-            Expanded(child: _traySlot(i, trayCell)),
+          HoldButton(
+              icon: Icons.arrow_back_rounded, onPressed: _left, repeat: true),
+          HoldButton(
+              icon: Icons.arrow_forward_rounded,
+              onPressed: _right,
+              repeat: true),
+          HoldButton(
+              icon: Icons.keyboard_arrow_down_rounded,
+              onPressed: _softDrop,
+              repeat: true),
+          HoldButton(
+              icon: Icons.vertical_align_bottom_rounded, onPressed: _hardDrop),
+          HoldButton(
+              icon: Icons.rotate_right_rounded,
+              onPressed: _rotate,
+              color: const Color(0xFF6C5CE7)),
         ],
       ),
     );
   }
 
-  Widget _traySlot(int index, double trayCell) {
-    final p = game.tray[index];
-    if (p == null) return const SizedBox.shrink();
-    final fits = game.canPlaceAnywhere(p);
-    final small = Center(child: PieceView(piece: p, cell: trayCell));
-
-    return Draggable<int>(
-      data: index,
-      maxSimultaneousDrags: fits && !gameOver && !_bombMode ? 1 : 0,
-      dragAnchorStrategy: pointerDragAnchorStrategy,
-      // DragTarget barmoq joyini emas, shakl markazini tekshiradi.
-      feedbackOffset: Offset(0, -p.rows * _cell / 2 - _lift),
-      feedback: Transform.translate(
-        offset: _visualShift(p),
-        child: PieceView(piece: p, cell: _cell),
-      ),
-      childWhenDragging: Opacity(opacity: 0.2, child: small),
-      onDraggableCanceled: (_, __) => setState(() => _hoverIndex = null),
-      // Kichik shakllarni ham oson ushlash uchun butun slot bosiladigan bo'ladi.
-      child: Container(
-        color: Colors.transparent,
-        child: Opacity(opacity: fits ? 1 : 0.3, child: small),
-      ),
-    );
-  }
-
-  Widget _gameOverOverlay() {
+  Widget _overlayCard(List<Widget> children) {
     return Positioned.fill(
       child: Container(
         color: Colors.black.withValues(alpha: 0.7),
         alignment: Alignment.center,
         child: Container(
-          margin: const EdgeInsets.all(32),
+          margin: const EdgeInsets.all(28),
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: kBoardColor,
             borderRadius: BorderRadius.circular(24),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(S.noSpace,
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
-              Text('${S.score}: ${game.score}', style: const TextStyle(fontSize: 22)),
-              Text('${S.best}: $best',
-                  style: const TextStyle(fontSize: 16, color: Colors.white70)),
-              const SizedBox(height: 24),
-              if (!game.usedRevive)
-                ValueListenableBuilder<bool>(
-                  valueListenable: AdManager.instance.rewardedReady,
-                  builder: (context, ready, _) => ready
-                      ? Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF51CF66),
-                              minimumSize: const Size.fromHeight(52),
-                            ),
-                            onPressed: _revive,
-                            icon: const Icon(Icons.play_circle_fill),
-                            label: Text(S.watchAdToContinue),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              if (progress.bombs > 0)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFA94D),
-                      minimumSize: const Size.fromHeight(52),
-                    ),
-                    onPressed: _onBombButton,
-                    child: Text('💣 ${S.useBomb(progress.bombs)}'),
-                  ),
-                ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52)),
-                onPressed: _restart,
-                child: Text(S.playAgain),
-              ),
-            ],
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
         ),
       ),
     );
+  }
+
+  Widget _pauseOverlay() {
+    return _overlayCard([
+      Text(S.paused,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 24),
+      FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: () => setState(() {
+          _userPaused = false;
+          _fallAcc = 0;
+        }),
+        icon: const Icon(Icons.play_arrow_rounded),
+        label: Text(S.resume),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        style:
+            OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: _restart,
+        icon: const Icon(Icons.refresh),
+        label: Text(S.restart),
+      ),
+    ]);
+  }
+
+  Widget _gameOverOverlay() {
+    return _overlayCard([
+      Text(S.gameOver,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 12),
+      Text('${S.score}: ${game.score}', style: const TextStyle(fontSize: 22)),
+      Text('${S.best}: $best',
+          style: const TextStyle(fontSize: 16, color: Colors.white70)),
+      Text('${S.level} ${game.level}',
+          style: const TextStyle(fontSize: 16, color: Colors.white70)),
+      const SizedBox(height: 24),
+      if (!game.usedRevive)
+        ValueListenableBuilder<bool>(
+          valueListenable: AdManager.instance.rewardedReady,
+          builder: (context, ready, _) => ready
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF51CF66),
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    onPressed: _watchAdClearRows,
+                    icon: const Icon(Icons.play_circle_fill),
+                    label:
+                        Text(S.watchAdToContinue, textAlign: TextAlign.center),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: _restart,
+        child: Text(S.playAgain),
+      ),
+    ]);
   }
 }

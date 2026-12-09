@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../game/pieces.dart';
@@ -70,6 +72,83 @@ class PieceView extends StatelessWidget {
               child: BlockTile(color: color, size: cell),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Boshqaruv tugmasi. Bosilgan zahoti ishlaydi; [repeat] bo'lsa, ushlab turilganda takrorlanadi.
+class HoldButton extends StatefulWidget {
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool repeat;
+  final double size;
+  final Color color;
+
+  const HoldButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.repeat = false,
+    this.size = 60,
+    this.color = kBoardColor,
+  });
+
+  @override
+  State<HoldButton> createState() => _HoldButtonState();
+}
+
+class _HoldButtonState extends State<HoldButton> {
+  Timer? _delay;
+  Timer? _repeat;
+  bool _down = false;
+
+  void _start() {
+    setState(() => _down = true);
+    widget.onPressed();
+    if (widget.repeat) {
+      _delay = Timer(const Duration(milliseconds: 220), () {
+        _repeat = Timer.periodic(
+            const Duration(milliseconds: 60), (_) => widget.onPressed());
+      });
+    }
+  }
+
+  void _cancelTimers() {
+    _delay?.cancel();
+    _repeat?.cancel();
+    _delay = null;
+    _repeat = null;
+  }
+
+  void _stop() {
+    _cancelTimers();
+    if (mounted && _down) setState(() => _down = false);
+  }
+
+  @override
+  void dispose() {
+    _cancelTimers();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => _start(),
+      onPointerUp: (_) => _stop(),
+      onPointerCancel: (_) => _stop(),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 80),
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          color: _down
+              ? Color.lerp(widget.color, Colors.white, 0.25)
+              : widget.color,
+          borderRadius: BorderRadius.circular(widget.size * 0.3),
+        ),
+        child: Icon(widget.icon, size: widget.size * 0.5),
       ),
     );
   }

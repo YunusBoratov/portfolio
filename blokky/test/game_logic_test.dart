@@ -4,111 +4,162 @@ import 'package:blokky/game/game_logic.dart';
 import 'package:blokky/game/pieces.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const int w = GameState.width;
+const int h = GameState.height;
+
+/// Sinov uchun: tushayotgan shaklni berilgan shaklga almashtiradi.
+void setPiece(GameState g, List<String> pattern, {int row = 0, int? col}) {
+  g.piece = Piece.fromPattern(pattern, 0);
+  g.pieceRow = row;
+  g.pieceCol = col ?? (w - g.piece.cols) ~/ 2;
+}
+
+void fillRow(GameState g, int r, {int? holeAt}) {
+  for (var c = 0; c < w; c++) {
+    g.board[r][c] = c == holeAt ? null : 1;
+  }
+}
+
 void main() {
-  test('yangi o\'yin: bo\'sh maydon, 3 ta shakl', () {
+  test('yangi o\'yin: bo\'sh maydon, tepada shakl, 1-daraja', () {
     final g = GameState(rng: Random(1));
     expect(g.board.every((row) => row.every((v) => v == null)), isTrue);
-    expect(g.tray.whereType<Piece>().length, 3);
-    expect(g.score, 0);
+    expect(g.pieceRow, 0);
+    expect(g.level, 1);
+    expect(g.gameOver, isFalse);
   });
 
-  test('shakl joylashadi va ball qo\'shiladi', () {
+  test('step() shaklni bir qator pastga tushiradi', () {
     final g = GameState(rng: Random(1));
-    g.tray[0] = Piece.fromPattern(['##', '##'], 0);
-    final res = g.place(0, 2, 3);
-    expect(res, isNotNull);
-    expect(g.board[2][3], 0);
-    expect(g.board[3][4], 0);
-    expect(g.score, 4);
-    expect(g.tray[0], isNull);
+    final r = g.step();
+    expect(r.landed, isFalse);
+    expect(g.pieceRow, 1);
   });
 
-  test('maydondan tashqariga yoki band joyga qo\'yib bo\'lmaydi', () {
+  test('chap-o\'ng harakati devorda to\'xtaydi', () {
     final g = GameState(rng: Random(1));
-    final line = Piece.fromPattern(['###'], 0);
-    expect(g.canPlace(line, 0, 6), isFalse);
-    expect(g.canPlace(line, -1, 0), isFalse);
-    g.board[0][1] = 2;
-    expect(g.canPlace(line, 0, 0), isFalse);
+    setPiece(g, ['##'], col: 0);
+    expect(g.moveLeft(), isFalse);
+    expect(g.moveRight(), isTrue);
+    setPiece(g, ['##'], col: w - 2);
+    expect(g.moveRight(), isFalse);
   });
 
-  test('to\'lgan qator va ustun tozalanadi', () {
+  test('burish: devor yonida ham ishlaydi (yonga suriladi)', () {
     final g = GameState(rng: Random(1));
-    for (var i = 0; i < 7; i++) {
-      g.board[0][i] = 1; // 0-qator, oxirgi katakdan tashqari
-      g.board[i + 1][7] = 1; // 7-ustun, birinchi katakdan tashqari
+    setPiece(g, ['#', '#', '#', '#'], row: 2, col: w - 1);
+    expect(g.rotate(), isTrue);
+    expect(g.piece.cols, 4);
+    expect(g.pieceCol + g.piece.cols <= w, isTrue);
+  });
+
+  test('Piece.rotated: 4 marta burilsa, o\'zi bo\'ladi', () {
+    final p = Piece.fromPattern(['#..', '###'], 0);
+    var q = p;
+    for (var i = 0; i < 4; i++) {
+      q = q.rotated();
     }
-    g.tray[0] = Piece.fromPattern(['#'], 3);
-    final res = g.place(0, 0, 7)!;
-    expect(res.linesCleared, 2);
-    expect(res.clearedCells.length, 15);
-    expect(g.board.every((row) => row.every((v) => v == null)), isTrue);
+    expect(q.cells.toSet(), p.cells.toSet());
+    expect(p.rotated().rows, 3);
+    expect(p.rotated().cols, 2);
   });
 
-  test('oldindan ko\'rish place() bilan bir xil natija beradi', () {
+  test('hardDrop eng pastga tushiradi va ball beradi', () {
     final g = GameState(rng: Random(1));
-    for (var c = 0; c < 6; c++) {
-      g.board[4][c] = 1;
-    }
-    final piece = Piece.fromPattern(['##'], 2);
-    expect(g.cellsClearedIf(piece, 4, 6).length, 8);
-    expect(g.cellsClearedIf(piece, 3, 6), isEmpty);
+    setPiece(g, ['#']);
+    final col = g.pieceCol;
+    final r = g.hardDrop();
+    expect(r.landed, isTrue);
+    expect(g.board[h - 1][col], isNotNull);
+    expect(g.score, 2 * (h - 1));
   });
 
-  test('joy qolmasa o\'yin tugaydi', () {
+  test('to\'lgan qator tozalanadi, tepasidagilar pastga tushadi', () {
     final g = GameState(rng: Random(1));
-    for (var r = 0; r < 8; r++) {
-      for (var c = 0; c < 8; c++) {
-        g.board[r][c] = 0;
-      }
-    }
-    g.board[0][0] = null;
-    g.tray = [
-      Piece.fromPattern(['##'], 0),
-      Piece.fromPattern(['#', '#'], 0),
-      null,
-    ];
-    expect(g.isGameOver, isTrue);
-    g.tray[2] = Piece.fromPattern(['#'], 0);
-    expect(g.isGameOver, isFalse);
+    fillRow(g, h - 1, holeAt: 4);
+    g.board[h - 2][0] = 3; // tozalanmaydigan blok
+    setPiece(g, ['#'], col: 4);
+    final r = g.hardDrop();
+    expect(r.lines, 1);
+    expect(g.lines, 1);
+    expect(g.board[h - 1][0], 3); // pastga tushdi
+    expect(g.board[h - 2][0], isNull);
+    expect(g.score, greaterThanOrEqualTo(100));
   });
 
-  test('revive markazni tozalaydi va faqat bir marta', () {
+  test('daraja oshadi va tushish tezlashadi', () {
     final g = GameState(rng: Random(1));
-    for (var r = 0; r < 8; r++) {
-      for (var c = 0; c < 8; c++) {
-        g.board[r][c] = 0;
-      }
+    final slow = g.fallInterval;
+    g.lines = GameState.linesPerLevel * 3;
+    expect(g.level, 4);
+    expect(g.fallInterval < slow, isTrue);
+    g.lines = 10000;
+    expect(g.fallInterval.inMilliseconds, 90);
+  });
+
+  test('levelUp xabari: qator tozalanib daraja oshsa', () {
+    final g = GameState(rng: Random(1));
+    g.lines = GameState.linesPerLevel - 1;
+    fillRow(g, h - 1, holeAt: 0);
+    setPiece(g, ['#'], col: 0);
+    final r = g.hardDrop();
+    expect(r.levelUp, isTrue);
+    expect(g.level, 2);
+  });
+
+  test('tepaga yetib qolsa o\'yin tugaydi', () {
+    final g = GameState(rng: Random(1));
+    for (var r = 0; r < h; r++) {
+      fillRow(g, r, holeAt: r.isEven ? 0 : 9);
     }
-    g.revive();
+    g.board[0][5] = null; // 0-qatorda 0-ustun ham bo'sh: qator to'lmaydi
+    setPiece(g, ['#'], row: 0, col: 5);
+    // Yangi shakl chiqadigan joy band, o'yin tugashi kerak
+    final r = g.hardDrop();
+    expect(r.gameOver, isTrue);
+    expect(g.gameOver, isTrue);
+  });
+
+  test('reklama mukofoti: pastki 4 qator o\'chadi, qolganlari tushadi', () {
+    final g = GameState(rng: Random(1));
+    for (var r = h - 6; r < h; r++) {
+      fillRow(g, r, holeAt: 0);
+    }
+    g.board[h - 6][0] = 5; // 6-qatordagi belgi
+    g.clearBottomRows(4);
+    expect(g.board[h - 2][0], 5); // 4 qator pastga tushdi
+    expect(g.board[h - 6].every((v) => v == null), isTrue);
+    expect(g.board[h - 5].every((v) => v == null), isTrue);
+  });
+
+  test('o\'yin tugaganda reklama bilan davom etish', () {
+    final g = GameState(rng: Random(1));
+    for (var r = 0; r < h; r++) {
+      fillRow(g, r, holeAt: 0);
+    }
+    g.gameOver = true;
+    g.clearBottomRows(4);
     expect(g.usedRevive, isTrue);
-    expect(g.board[3][0], isNull);
-    expect(g.board[0][4], isNull);
-    expect(g.board[0][0], 0);
-    expect(g.isGameOver, isFalse);
+    expect(g.gameOver, isFalse);
+    expect(g.board[0].every((v) => v == null), isTrue);
   });
 
-  test('bomba 3x3 maydonni tozalaydi, chetda ham ishlaydi', () {
+  test('bomba faqat o\'rnashgan bloklarni o\'chiradi', () {
     final g = GameState(rng: Random(1));
-    for (var r = 0; r < 8; r++) {
-      for (var c = 0; c < 8; c++) {
-        g.board[r][c] = 0;
-      }
+    for (var r = h - 3; r < h; r++) {
+      fillRow(g, r, holeAt: 9);
     }
-    expect(g.bomb(4, 4).length, 9);
-    expect(g.board[3][3], isNull);
-    expect(g.board[5][5], isNull);
-    expect(g.board[2][2], 0);
-    expect(g.bomb(0, 0).length, 4);
+    expect(g.bomb(h - 2, 1).length, 9);
+    expect(g.bomb(h - 1, 0).length, 0);
     expect(g.bomb(0, 0), isEmpty);
   });
 
-  test('barcha shakllar to\'g\'ri o\'qiladi', () {
-    for (final s in kShapes) {
-      final p = Piece.fromPattern(s, 0);
-      expect(p.cells, isNotEmpty);
-      expect(p.rows, s.length);
-      expect(p.rows <= 5 && p.cols <= 5, isTrue);
+  test('tasodifiy shakllar: hammasi 1–4 katak va maydonga sig\'adi', () {
+    final rng = Random(3);
+    for (var i = 0; i < 300; i++) {
+      final p = randomPiece(rng);
+      expect(p.cells.length, inInclusiveRange(1, 4));
+      expect(p.cols <= 4 && p.rows <= 4, isTrue);
     }
   });
 }
