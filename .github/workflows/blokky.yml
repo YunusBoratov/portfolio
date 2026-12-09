@@ -1,4 +1,4 @@
-name: Blokky APK
+name: Blokky
 
 on:
   push:
@@ -66,10 +66,13 @@ jobs:
           # Har bir build'ning versionCode'i oldingisidan katta bo'lishi shart (Play Market talabi)
           flutter build apk --release --build-number=${{ github.run_number }}
           flutter build appbundle --release --build-number=${{ github.run_number }}
+      # Yuklab olinadigan fayl: Blokky.zip ichida Blokky.apk
+      - name: O'yin faylini nomlash
+        run: cp blokky/build/app/outputs/flutter-apk/app-release.apk Blokky.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: blokky-apk
-          path: blokky/build/app/outputs/flutter-apk/app-release.apk
+          name: Blokky
+          path: Blokky.apk
       - uses: actions/upload-artifact@v4
         if: env.BLOKKY_KEYSTORE_PATH != ''
         with:

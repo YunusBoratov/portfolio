@@ -25,7 +25,7 @@ GitHub Actions `blokky/` papkasidagi har bir o'zgarishda avtomatik ravishda:
 2. APK (telefonda sinash uchun) va AAB (Play Market uchun) build qiladi.
 3. APK'ni emulyatorda ishga tushirib ko'radi.
 
-Natija: repo → **Actions** → oxirgi "Blokky APK" run → pastdagi **Artifacts**.
+Natija: repo → **Actions** → oxirgi "Blokky" run → pastdagi **Artifacts**.
 
 ## Play Marketga chiqarish: qadamlar ro'yxati
 
