@@ -29,6 +29,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Gradle kutubxonalarini keshlaymiz: har safar Maven serveridan qayta yuklanmaydi
+          cache: gradle
+          cache-dependency-path: |
+            word-game/android/**/*.gradle
+            word-game/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Kutubxonalarni o'rnatish
         run: npm ci
@@ -56,7 +61,14 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew --no-daemon bundleRelease assembleDebug
+        # Server vaqtincha rad etsa (masalan "429 Too Many Requests"), 30 s kutib yana urinadi (3 martagacha)
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon bundleRelease assembleDebug; then exit 0; fi
+            echo "::warning::Yig'ish $attempt-urinishda muvaffaqiyatsiz, 30 soniyadan keyin qayta urinamiz"
+            sleep 30
+          done
+          exit 1
 
       - name: Kalitni o'chirish
         if: always()
