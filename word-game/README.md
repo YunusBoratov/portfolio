@@ -15,8 +15,11 @@ Harflar g'ildiragidan barmoq bilan so'z chizib, krossvordni to'ldiradigan o'yin.
 - O'zbekchada `Oʻ` va `Gʻ` bitta harf hisoblanadi.
 - Tangalar: daraja uchun +10, bonus so'z uchun +5, yordam (bitta harfni ochish) 25 tanga.
 - Kunlik bonus (7 kunlik zanjir: 20 → 100 tanga) va "Kun so'zi" (+50 tanga).
-- AdMob: reklama FAQAT o'yinchi o'zi tanlaganda chiqadi (video ko'rib +25 tanga yoki +10 soniya).
-  Avtomatik chiqadigan reklama yo'q. GDPR roziligi so'raladi.
+- AdMob reklama, muvozanatli variant:
+  - ixtiyoriy video: +25 tanga yoki vaqt tugaganda +10 soniya;
+  - majburiy reklama: dastlabki 10 daraja reklamasiz, keyin har 4 darajada bitta, faqat daraja
+    tugaganda va ikki reklama orasida kamida 3 daqiqa (sozlamalar `www/ads.js` dagi `CONFIG` da);
+  - GDPR roziligi so'raladi.
 - Maxfiylik siyosati: `www/privacy.html`.
 - Ovoz, tebranish, progress saqlanadi, internetsiz ishlaydi.
 
@@ -57,8 +60,8 @@ Android Studio'da: **Build → Generate Signed App Bundle (.aab)**. Kalit (keyst
 ## Reklamani sozlash (AdMob)
 Hozir Google'ning **test** reklamalari ulangan. Chiqarishdan oldin:
 1. https://admob.google.com hisob oching va ilova qo'shing.
-2. Bitta reklama bloki yarating: **Rewarded**.
-3. `www/ads.js` faylida `TESTING: false` qiling va `REWARDED_ID` ni o'zingiznikiga almashtiring.
+2. Ikkita reklama bloki yarating: **Rewarded** (С вознаграждением) va **Interstitial** (Межстраничное).
+3. `www/ads.js` faylida `TESTING: false` qiling, `REWARDED_ID` va `INTERSTITIAL_ID` ni o'zingiznikiga almashtiring.
 4. `android/app/src/main/AndroidManifest.xml` faylida `APPLICATION_ID` ni o'zingiznikiga almashtiring.
 5. AdMob'da GDPR xabarini yoqing (Privacy & messaging bo'limi).
 6. `www/privacy.html` sahifasida `[YOUR-EMAIL]` o'rniga emailingizni yozing va sahifani internetga joylang

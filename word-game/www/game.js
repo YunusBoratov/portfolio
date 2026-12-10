@@ -495,8 +495,12 @@
   }
   $("nextBtn").onclick = async () => {
     $("winModal").classList.remove("show");
-    if (level.mode === "main") startLevel("main");
-    else goHome();
+    if (level.mode === "main") {
+      // Daraja tugagach, qoidalarga mos kelsa, bitta reklama (o'yin o'rtasida hech qachon emas)
+      const shownAt = await window.Ads.maybeInterstitial(level.n, state.lastInterstitial, state.adsRemoved);
+      if (shownAt) { state.lastInterstitial = shownAt; store.save(); }
+      startLevel("main");
+    } else goHome();
   };
 
   // ---------- Tugmalar ----------

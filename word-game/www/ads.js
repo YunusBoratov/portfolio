@@ -3,7 +3,7 @@
 //
 // !!! Play Market'ga chiqarishdan oldin:
 //   1) TESTING = false qiling
-//   2) REWARDED_ID ni AdMob hisobingizdagi haqiqiy "Rewarded" reklama bloki ID'si bilan almashtiring
+//   2) REWARDED_ID va INTERSTITIAL_ID ni AdMob hisobingizdagi haqiqiy ID'lar bilan almashtiring
 //   3) android/app/src/main/AndroidManifest.xml dagi APPLICATION_ID ni ham almashtiring
 (function () {
   "use strict";
@@ -11,12 +11,17 @@
     TESTING: true,
     // Google'ning rasmiy TEST ID'lari:
     REWARDED_ID: "ca-app-pub-3940256099942544/5224354917",
+    INTERSTITIAL_ID: "ca-app-pub-3940256099942544/1033173712",
+    // Majburiy reklama qoidalari (muvozanatli variant):
+    INTERSTITIAL_AFTER_LEVEL: 10,   // dastlabki 10 daraja reklamasiz
+    INTERSTITIAL_EVERY: 4,          // keyin har 4 darajada bitta
+    INTERSTITIAL_MIN_GAP_SEC: 180   // ikki reklama orasida kamida 3 daqiqa
   };
 
   const plugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
-  // Reklama faqat o'yinchi o'zi xohlaganda chiqadi (video ko'rib tanga yoki +10 soniya olish).
-  // Avtomatik chiqadigan reklama yo'q.
-  let ready = false, rewardedLoaded = false;
+  // Ixtiyoriy reklama: video ko'rib tanga yoki +10 soniya olish.
+  // Majburiy reklama: faqat daraja tugagach, "Keyingi daraja" bosilganda, yuqoridagi qoidalar bilan.
+  let ready = false, rewardedLoaded = false, interstitialLoaded = false;
   const listeners = [];
 
   async function init() {
@@ -31,6 +36,7 @@
       }
       ready = true;
       loadRewarded();
+      loadInterstitial();
     } catch (e) { console.warn("AdMob init", e); }
   }
 
@@ -54,6 +60,27 @@
     finally { loadRewarded(); }
   }
 
+  async function loadInterstitial() {
+    if (!ready) return;
+    try {
+      await plugin().prepareInterstitial({ adId: CONFIG.INTERSTITIAL_ID, isTesting: CONFIG.TESTING });
+      interstitialLoaded = true;
+    } catch (e) { interstitialLoaded = false; setTimeout(loadInterstitial, 60000); }
+  }
+
+  // completedLevel: hozirgina yechilgan daraja; lastShownAt: oxirgi reklama vaqti (ms)
+  // Reklama ko'rsatilsa, uning vaqtini qaytaradi; aks holda null.
+  async function maybeInterstitial(completedLevel, lastShownAt, adsRemoved) {
+    if (adsRemoved || !interstitialLoaded) return null;
+    if (completedLevel <= CONFIG.INTERSTITIAL_AFTER_LEVEL) return null;
+    if ((completedLevel - CONFIG.INTERSTITIAL_AFTER_LEVEL) % CONFIG.INTERSTITIAL_EVERY !== 0) return null;
+    if (lastShownAt && Date.now() - lastShownAt < CONFIG.INTERSTITIAL_MIN_GAP_SEC * 1000) return null;
+    interstitialLoaded = false;
+    try { await plugin().showInterstitial(); } catch (e) { loadInterstitial(); return null; }
+    loadInterstitial();
+    return Date.now();
+  }
+
   async function privacyOptions() {
     if (ready) try { await plugin().showPrivacyOptionsForm(); } catch (e) { /* forma kerak emas */ }
   }
@@ -61,7 +88,7 @@
   function notify() { listeners.forEach(fn => fn(rewardedLoaded)); }
 
   window.Ads = {
-    init, showRewarded, privacyOptions,
+    init, showRewarded, maybeInterstitial, privacyOptions,
     get available() { return !!plugin(); },
     get rewardedReady() { return rewardedLoaded; },
     onChange(fn) { listeners.push(fn); }
