@@ -8,10 +8,13 @@
 (function () {
   "use strict";
   const CONFIG = {
+    // TESTING: true bo'lsa, haqiqiy ID'lar bilan ham faqat TEST reklama chiqadi.
+    // Yopiq test davomida true qoldiring (testerlar haqiqiy reklamani bosib qo'ymasin).
+    // Play Market'ga OCHIQ chiqarishdan oldin false qiling.
     TESTING: true,
-    // Google'ning rasmiy TEST ID'lari:
-    REWARDED_ID: "ca-app-pub-3940256099942544/5224354917",
-    INTERSTITIAL_ID: "ca-app-pub-3940256099942544/1033173712",
+    // Word Wheel uchun haqiqiy AdMob ID'lari (App ID AndroidManifest.xml da):
+    REWARDED_ID: "ca-app-pub-3537458219973208/5237639838",
+    INTERSTITIAL_ID: "ca-app-pub-3537458219973208/5316037592",
     // Majburiy reklama qoidalari (muvozanatli variant):
     INTERSTITIAL_AFTER_LEVEL: 10,   // dastlabki 10 daraja reklamasiz
     INTERSTITIAL_EVERY: 4,          // keyin har 4 darajada bitta
