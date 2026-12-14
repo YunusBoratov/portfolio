@@ -409,11 +409,13 @@
   async function share() {
     const q = curQ();
     const text = `🧠 Boshqotirma\n\n${q.q}\n\nJavobini topa olasizmi?`;
+    if (navigator.share) {
+      try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
     try {
-      if (navigator.share) { await navigator.share({ text, url: location.href }); return; }
-      await navigator.clipboard.writeText(text + "\n" + location.href);
+      await navigator.clipboard.writeText(text);
       toast("Nusxa olindi — do'stingizga yuboring!");
-    } catch (e) { /* bekor qilindi */ }
+    } catch (e) { toast("Ulashib bo'lmadi"); }
   }
 
   function showFavs() {
