@@ -1,0 +1,10 @@
+{
+  "name": "Boshqotirma — IQ va mantiq",
+  "short_name": "Boshqotirma",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120b24",
+  "theme_color": "#120b24",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
