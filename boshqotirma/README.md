@@ -3,7 +3,7 @@
 Telefon uchun mo'ljallangan o'zbekcha boshqotirma o'yini (HTML/CSS/JS, hech qanday kutubxonasiz).
 
 ## Imkoniyatlar
-- **1492 ta savol**: topishmoqlar, mantiqiy masalalar, IQ (o'xshashlik, ortiqchasini topish, maxfiy amal), ketma-ketliklar, hisob masalalari, anagrammalar.
+- **481 ta saralangan savol**: topishmoqlar, mantiqiy masalalar, IQ (o'xshashlik, ortiqchasini topish, maxfiy amal), ketma-ketliklar, hisob masalalari.
 - **10 ta daraja**: savollar osondan boshlanib, qiyinlashib boradi. Har bir **yangi o'yin**da daraja ichidagi tartib aralashtiriladi.
 - Har bir savolga **60 soniya**. Vaqt tugasa — davom etish uchun **majburiy reklama**.
 - Har **5 ta savoldan keyin majburiy reklama**.
@@ -13,7 +13,7 @@ Telefon uchun mo'ljallangan o'zbekcha boshqotirma o'yini (HTML/CSS/JS, hech qand
 ## Fayllar
 | Fayl | Vazifasi |
 |---|---|
-| `questions.js` | Savollar bazasi: qo'lda yozilganlar + seed bilan yaratiladigan masalalar (javoblar kodda hisoblanadi) |
+| `questions.js` | Savollar bazasi: har bir qator [id, daraja, turkum, savol, javob, izoh] |
 | `game.js` | O'yin mantig'i: taymer, klaviatura, tangalar, saqlash (localStorage) |
 | `ads.js` | Reklama: brauzerda 5 soniyalik demo, Android ilovada AdMob |
 | `style.css` | Dizayn |

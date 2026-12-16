@@ -1,635 +1,493 @@
-/* Boshqotirma — savollar bazasi.
- * Qo'lda yozilgan savollar (H) + qat'iy seed bilan yaratiladigan savollar (generatorlar).
- * Har bir savol: { id, lvl (1-10), cat, q, a, e (izoh, ixtiyoriy), num (javob raqammi) }
+/* Boshqotirma — savollar bazasi (saralangan).
+ * Har bir qator: [id, daraja (1-10), turkum, savol, javob, izoh].
+ * Savol qo'shish: yangi qator qo'shing, id takrorlanmasin. Javob — katta harflar yoki faqat raqam.
  */
 (function () {
   "use strict";
-
-  // ---------- Qo'lda yozilgan savollar: [daraja, turkum, savol, javob, izoh] ----------
-  const H = [
-    // ===== Topishmoqlar =====
-    [1, "Topishmoq", "Tishlari bor, lekin hech qachon tishlamaydi. Har kuni sochingizga tegadi.", "TAROQ"],
-    [1, "Topishmoq", "Oyoqsiz yuradi, qanotsiz uchadi, ko'zsiz yig'laydi.", "BULUT"],
-    [1, "Topishmoq", "Yuragi yo'q, lekin kechayu kunduz chiqillab uradi.", "SOAT"],
-    [1, "Topishmoq", "Sindirmaguningizcha undan foydalana olmaysiz.", "TUXUM"],
-    [1, "Topishmoq", "Hamma joyda bor, lekin uni hech kim ko'rmagan. Usiz bir necha daqiqa ham yashay olmaysiz.", "HAVO"],
-    [1, "Topishmoq", "Yomg'ir yog'sa ochiladi, uyda esa yig'ilib burchakda turadi.", "SOYABON"],
-    [1, "Topishmoq", "U sizga tegishli, ammo boshqalar undan sizga nisbatan ancha ko'proq foydalanishadi.", "ISM", "Ismingizni o'zingizdan ko'ra boshqalar ko'proq aytishadi."],
-    [1, "Topishmoq", "Qorong'ida yo'qoladi, yorug'da esa doim izingizdan yuradi.", "SOYA"],
-    [1, "Topishmoq", "Ishlatgan sari ko'pik chiqaradi, o'zi esa kichrayib boradi.", "SOVUN"],
-    [1, "Topishmoq", "Varaqlari bor, lekin daraxt emas. Ochiladi, yopiladi, ichida so'zlar yashaydi.", "KITOB"],
-    [1, "Topishmoq", "Qanoti bor, lekin qush emas. Osmonda uchadi, lekin jonli emas.", "SAMOLYOT"],
-    [1, "Topishmoq", "To'rt oyog'i bor, lekin bir qadam ham yurmagan. Ustida ovqatlanasiz.", "STOL"],
-    [2, "Topishmoq", "Qanchalik ko'p quritsa, o'zi shunchalik ho'l bo'ladi.", "SOCHIQ"],
-    [2, "Topishmoq", "Teshiklarga to'la, lekin suvni ushlab tura oladi.", "GUBKA"],
-    [2, "Topishmoq", "Siz kulsangiz u ham kuladi, siz qovoq solsangiz u ham. Lekin u tirik emas.", "KO'ZGU"],
-    [2, "Topishmoq", "Doim yuqoriga ko'tariladi, lekin hech qachon pastga tushmaydi.", "YOSH", "Yoshingiz faqat ortadi."],
-    [2, "Topishmoq", "Suvda tug'iladi, lekin suvga tushsa yo'q bo'lib ketadi.", "TUZ"],
-    [2, "Topishmoq", "Pastga ham tushadi, yuqoriga ham chiqadi, lekin joyidan bir qadam ham jilmaydi.", "ZINAPOYA"],
-    [2, "Topishmoq", "Ko'zlaringizni yumganingizda ko'rasiz, ochganingizda yo'qoladi.", "TUSH"],
-    [2, "Topishmoq", "Qancha ko'p qazisangiz, u shuncha kattalashadi.", "CHUQUR"],
-    [2, "Topishmoq", "Bitta ko'zi bor, lekin hech narsani ko'rmaydi. Ortidan doim ip ergashadi.", "IGNA"],
-    [2, "Topishmoq", "Yoqsangiz yig'laydi, yig'lagan sari bo'yi qisqaradi.", "SHAM"],
-    [2, "Topishmoq", "Tishi yo'q, lekin mahkam tishlab turadi. Kalitni ko'rsa, og'zini ochadi.", "QULF"],
-    [2, "Topishmoq", "Oqadi, lekin oyog'i yo'q. O'zani bor, lekin unda uxlamaydi. Oxiri dengizga quyiladi.", "DARYO"],
-    [3, "Topishmoq", "Ertalab to'rt oyoqda, kunduzi ikki oyoqda, kechqurun uch oyoqda yuradi.", "ODAM", "Go'daklikda emaklaydi, katta bo'lib ikki oyoqda, qariganda hassa bilan yuradi."],
-    [3, "Topishmoq", "Uning nomini aytishingiz bilanoq, uni buzasiz.", "SUKUT"],
-    [3, "Topishmoq", "Shaharlari bor, lekin uylari yo'q. Daryolari bor, lekin suvi yo'q. O'rmonlari bor, lekin bitta ham daraxti yo'q.", "XARITA"],
-    [3, "Topishmoq", "Kalitlari ko'p, lekin bitta ham eshik ochmaydi. Bo'sh joyi bor, lekin unga kira olmaysiz.", "KLAVIATURA"],
-    [3, "Topishmoq", "Hamisha oldinda turadi, lekin hech qachon yetib kelmaydi.", "ERTAGA"],
-    [3, "Topishmoq", "Qanchalik ko'p bo'lsa, shunchalik kam ko'rasiz.", "QORONG'ULIK"],
-    [3, "Topishmoq", "Qanchalik ko'p olsangiz, ortingizda shunchalik ko'p iz qoldirasiz.", "QADAM"],
-    [3, "Topishmoq", "Uni boshqa birovga aytsangiz, u endi sizniki bo'lmay qoladi.", "SIR"],
-    [3, "Topishmoq", "Oyog'i yo'q, lekin kelib-ketib turadi. Qo'li yo'q, lekin sohilni yuvadi.", "TO'LQIN"],
-    [3, "Topishmoq", "Otamning ham, onamning ham farzandiman, lekin hech kimning o'g'li emasman. Men kimman?", "QIZ"],
-    [3, "Topishmoq", "Dumaloq, ichida okeanlar bor, lekin bir tomchi ham suvi yo'q. Uni qo'lingizda aylantirasiz.", "GLOBUS"],
-    [3, "Topishmoq", "Tili bor, lekin gapirmaydi. Chalinsa, hamma eshitadi.", "QO'NG'IROQ"],
-    [3, "Topishmoq", "Besh aka-ukaning bitta uyi bor, lekin har birining alohida xonasi. Qishda siz bilan birga yuradi.", "QO'LQOP"],
-    [3, "Topishmoq", "Tunda chiqadi, lekin o'zi nur sochmaydi — boshqaning nurini qaytaradi.", "OY"],
-    [4, "Topishmoq", "Undan yengil narsa yo'q, lekin eng kuchli odam ham uni bir necha daqiqadan ortiq ushlab turolmaydi.", "NAFAS"],
-    [4, "Topishmoq", "Uni boshqalarga bergan sari o'zingizda kamaymaydi, aksincha ko'payadi.", "BILIM"],
-    [4, "Topishmoq", "Bitta teshikdan kirib, uchta teshikdan chiqasiz. Chiqqaningizdan keyin esa uning ichida bo'lasiz.", "KO'YLAK"],
-    [4, "Topishmoq", "Ishlatmasangiz zanglaydi, ishlatgan sari charxlanadi. Lekin u temir emas.", "AQL"],
-    [4, "Topishmoq", "Ikki aka-uka burunning ikki tomonida yashaydi, lekin bir-birini hech qachon ko'ra olmaydi.", "KO'Z"],
-    [4, "Topishmoq", "Burchakda jimgina turadi-yu, butun dunyoni aylanib chiqadi. Konvertga yopishtiriladi.", "MARKA"],
-    [4, "Topishmoq", "Bir kishi yomg'irda soyabonsiz va bosh kiyimsiz yurdi, lekin birorta ham sochi ho'l bo'lmadi. Nega? U ...", "KAL"],
-    [4, "Topishmoq", "Qaysi so'z har doim noto'g'ri yoziladi?", "NOTO'G'RI", "\"Noto'g'ri\" so'zi doim aynan \"noto'g'ri\" deb yoziladi."],
-    [5, "Topishmoq", "Kechasi hech kim ko'rmaganda tushadi, ertalab maysalar ustida yaltiraydi, quyosh chiqqach g'oyib bo'ladi.", "SHABNAM"],
-    [5, "Topishmoq", "Uni yasagan kishi sotadi, sotib olgan kishi ishlatmaydi, ishlatgan kishi esa buni bilmaydi.", "TOBUT"],
-    [5, "Topishmoq", "Hammaga beriladi, ammo hech kim uni to'xtata olmaydi, qaytarib ham bo'lmaydi. Uni yo'qotish eng katta isrof.", "VAQT"],
-
-    // ===== Mantiq =====
-    [1, "Mantiq", "Musobaqada ikkinchi o'rinda yugurayotgan sportchini quvib o'tdingiz. Endi nechanchi o'rindasiz?", "2", "Siz ikkinchini quvib o'tdingiz — uning o'rnini egalladingiz, birinchi esa hali oldinda."],
-    [1, "Mantiq", "Qaysi biri og'irroq: 1 kg paxtami yoki 1 kg temirmi? (PAXTA, TEMIR yoki TENG)", "TENG"],
-    [2, "Mantiq", "Bir yilda nechta oyda 28 kun bor?", "12", "Hamma oylarda kamida 28 kun bor."],
-    [2, "Mantiq", "Fermerning 17 ta qo'yi bor edi. To'qqiztasidan boshqa hammasi qochib ketdi. Nechta qo'y qoldi?", "9"],
-    [2, "Mantiq", "Shifokor sizga 3 ta tabletka berib, har yarim soatda bittadan ichishni buyurdi. Hamma tabletkalar necha daqiqada tugaydi?", "60", "Birinchisi darhol, ikkinchisi 30-daqiqada, uchinchisi 60-daqiqada."],
-    [2, "Mantiq", "Ikki ota va ikki o'g'il baliq oviga borib, 3 ta baliq tutishdi. Har biriga bittadan baliq tegdi. Ular necha kishi edi?", "3", "Bobo, ota va o'g'il: ota ham ota, ham o'g'il."],
-    [2, "Mantiq", "Qorong'i xonaga bitta gugurt bilan kirdingiz. Xonada sham, moychiroq va pechka bor. Birinchi navbatda nimani yoqasiz?", "GUGURT"],
-    [2, "Mantiq", "Bir yilda nechta oy 31 kundan iborat?", "7", "Yanvar, mart, may, iyul, avgust, oktabr, dekabr."],
-    [3, "Mantiq", "Ota va o'g'il avtohalokatga uchradi. Ota voqea joyida halok bo'ldi, o'g'ilni kasalxonaga olib kelishdi. Jarroh: \"Men uni operatsiya qila olmayman, u mening o'g'lim!\" dedi. Jarroh bolaning kimi?", "ONASI"],
-    [3, "Mantiq", "Bir xonaning 4 ta burchagida bittadan mushuk o'tiribdi. Har bir mushukning qarshisida 3 ta mushuk bor. Xonada jami nechta mushuk bor?", "4"],
-    [3, "Mantiq", "Ko'ldagi nilufarlar har kuni ikki baravar ko'payadi va 48 kunda butun ko'lni qoplaydi. Ko'lning yarmini necha kunda qoplaydi?", "47"],
-    [3, "Mantiq", "1000 ga 40 qo'shing. Yana 1000 qo'shing. Keyin 30, yana 1000, keyin 20, yana 1000 va nihoyat 10 qo'shing. Natija qancha?", "4100", "Ko'pchilik 5000 deydi, lekin to'g'risi 4100."],
-    [3, "Mantiq", "Bitta g'isht 1 kg va yana yarim g'isht og'irlikda. Bitta g'isht necha kilogramm?", "2", "Yarim g'isht = 1 kg, demak butun g'isht 2 kg."],
-    [3, "Mantiq", "Ota 4 o'g'liga: \"Har biringizning bittadan singlingiz bor\" dedi. Oilada jami nechta farzand bor?", "5", "Hamma o'g'illarning singlisi — bitta qiz."],
-    [3, "Mantiq", "Uch nafar shifokor Rustamni o'z akalari deyishadi. Rustam esa: \"Mening bitta ham ukam yo'q\" deydi. Ikkalasi ham rost gapirayapti. Shifokorlar Rustamga kim bo'ladi?", "SINGIL"],
-    [4, "Mantiq", "Shisha probkasi bilan birga 1100 so'm turadi. Shisha probkadan 1000 so'm qimmat. Probka necha so'm?", "50", "Probka 50, shisha 1050: jami 1100."],
-    [4, "Mantiq", "5 ta dastgoh 5 ta detalni 5 daqiqada yasaydi. 100 ta dastgoh 100 ta detalni necha daqiqada yasaydi?", "5", "Har bir dastgoh bitta detalni 5 daqiqada yasaydi."],
-    [4, "Mantiq", "6 yoshimda singlim mendan ikki baravar kichik edi. Hozir men 70 yoshdaman. Singlim necha yoshda?", "67", "Farq 3 yosh va u o'zgarmaydi."],
-    [4, "Mantiq", "Uchta qutining yorliqlari: \"Olma\", \"Nok\", \"Aralash\". Barcha yorliqlar noto'g'ri yopishtirilgan. Hammasini to'g'rilash uchun eng kamida nechta mevani olib ko'rish kerak?", "1", "\"Aralash\" qutidan bitta meva oling — u qolgan ikkitasini ham aniqlab beradi."],
-    [4, "Mantiq", "Bir sutkada (24 soat) soat mili va minut mili necha marta ustma-ust tushadi?", "22"],
-    [4, "Mantiq", "Ikki ona va ikki qiz bitta xonada o'tiribdi. Xonada eng kamida necha kishi bor?", "3", "Buvi, ona va qiz."],
-    [4, "Mantiq", "Ota-onamning farzandi, lekin na akam, na ukam, na opam, na singlim. U kim?", "MEN"],
-    [4, "Mantiq", "Bitta tuxumni 4 daqiqada qaynatish mumkin. 6 ta tuxumni bitta qozonda bir vaqtda qaynatish necha daqiqa oladi?", "4"],
-    [4, "Mantiq", "Kubning nechta qirrasi bor?", "12"],
-    [5, "Mantiq", "Bir kishi suratga qarab dedi: \"Mening aka-ukam ham, opa-singlim ham yo'q, lekin bu odamning otasi — mening otamning o'g'li.\" Suratdagi odam unga kim bo'ladi?", "O'G'LI", "\"Otamning o'g'li\" — uning o'zi. Demak, suratdagi odamning otasi — u."],
-    [5, "Mantiq", "Onamning yagona akasining yagona singlisi menga kim bo'ladi?", "ONAM"],
-    [5, "Mantiq", "Sakkizta bir xil ko'rinishdagi tangadan bittasi yengilroq. Pallali tarozida eng kamida necha marta tortib, uni aniq topish mumkin?", "2", "3+3 ni torting. Teng bo'lsa — qolgan 2 tadan; teng bo'lmasa — yengil 3 talikdan 1+1 ni torting."],
-    [5, "Mantiq", "Savatda 5 ta olma bor edi. Siz ularni 5 ta bolaga bittadan berdingiz, lekin savatda bitta olma qoldi. Oxirgi bolaga olma nima bilan birga berildi?", "SAVAT"],
-    [5, "Mantiq", "Bir kishi 8 kun davomida kunduzi umuman uxlamadi, lekin charchamadi ham. U qachon uxlagan?", "KECHASI"],
-    [5, "Mantiq", "Agar 2 kishi 2 ta chuqurni 2 soatda qazisa, 1 kishi 1 ta chuqurni necha soatda qazadi?", "2"],
-    [5, "Mantiq", "Uchta mushuk uchta sichqonni 3 daqiqada tutadi. 100 ta sichqonni 100 daqiqada nechta mushuk tutadi?", "3", "3 ta mushuk har daqiqada 1 ta sichqon tutadi."],
-    [5, "Mantiq", "Kitob 100 so'm va yana o'z narxining yarmiga teng turadi. Kitob necha so'm?", "200", "Narxning yarmi 100 so'm, demak narx 200."],
-    [6, "Mantiq", "Ayiq 1 km janubga, 1 km sharqqa, 1 km shimolga yurib, chiqqan joyiga qaytib keldi. Ayiq qanday rangda?", "OQ", "Bunday yo'l Shimoliy qutbdan boshlanadi — u yerda oq ayiqlar yashaydi."],
-    [6, "Mantiq", "27 ta bir xil tangadan bittasi yengilroq. Pallali tarozida eng kamida necha marta tortib, uni aniq topish mumkin?", "3", "Har tortishda guruhni 3 ga bo'lasiz: 27 → 9 → 3 → 1."],
-    [6, "Mantiq", "100 kishidan 90 tasi choyni, 80 tasi kofeni yaxshi ko'radi. Ikkalasini ham yaxshi ko'radiganlar kamida nechta?", "70", "90 + 80 − 100 = 70."],
-    [6, "Mantiq", "Oilada har bir qizning aka-ukalari soni opa-singillari soniga teng. Har bir o'g'ilning esa opa-singillari aka-ukalaridan ikki baravar ko'p. Oilada nechta farzand bor?", "7", "4 qiz va 3 o'g'il."],
-    [6, "Mantiq", "Soat 6 ni 5 soniyada chaladi (6 ta zarb). 12 ni necha soniyada chaladi?", "11", "6 zarb orasida 5 ta oraliq: har biri 1 soniya. 12 zarbda 11 ta oraliq."],
-    [6, "Mantiq", "Katta kubni bo'yab, keyin 27 ta bir xil kichik kubchaga bo'lishdi. Nechta kubchaning hech bir tomoni bo'yalmagan?", "1"],
-    [6, "Mantiq", "Katta kubni bo'yab, 27 ta kichik kubchaga bo'lishdi. Nechta kubchaning aynan 2 ta tomoni bo'yalgan?", "12", "Har bir qirraning o'rtasidagi kubcha: 12 ta qirra."],
-    [6, "Mantiq", "Katta kubni bo'yab, 27 ta kichik kubchaga bo'lishdi. Nechta kubchaning aynan 1 ta tomoni bo'yalgan?", "6"],
-    [6, "Mantiq", "Barcha mushuklar hayvon. Ba'zi hayvonlar qora rangda. Demak, ba'zi mushuklar albatta qora bo'ladimi? (HA yoki YO'Q)", "YO'Q", "Qora hayvonlar orasida mushuk bo'lmasligi ham mumkin."],
-    [6, "Mantiq", "Tetraedrning (uchburchakli piramida) nechta yog'i bor?", "4"],
-    [7, "Mantiq", "Orolda ritsarlar doim rost, yolg'onchilar doim yolg'on gapiradi. A dedi: \"Biz ikkalamiz ham yolg'onchimiz.\" A va B dan nechtasi ritsar?", "1", "A ritsar bo'lsa, gapi yolg'on bo'lib qoladi — demak A yolg'onchi, gapi yolg'on, ya'ni B ritsar."],
-    [7, "Mantiq", "Sinfda 30 o'quvchi bor. 18 tasi futbol, 15 tasi shaxmat o'ynaydi, 5 tasi hech birini o'ynamaydi. Ikkalasini ham o'ynaydiganlar nechta?", "8", "18 + 15 − (30 − 5) = 8."],
-    [7, "Mantiq", "Katta kubni bo'yab, 64 ta bir xil kubchaga (4×4×4) bo'lishdi. Nechta kubchaning hech bir tomoni bo'yalmagan?", "8", "Ichki 2×2×2 kub."],
-    [7, "Mantiq", "Katta kubni bo'yab, 64 ta kubchaga (4×4×4) bo'lishdi. Nechta kubchaning aynan 1 ta tomoni bo'yalgan?", "24", "Har bir yoqda 2×2 = 4 ta, 6 ta yoq."],
-    [7, "Mantiq", "Yassi pitsani 3 ta to'g'ri kesim bilan eng ko'pi bilan nechta bo'lakka bo'lish mumkin?", "7"],
-    [7, "Mantiq", "Ikkita soat bor: biri umuman yurmaydi, ikkinchisi har kuni 1 daqiqa orqada qoladi. Qaysi biri aniq vaqtni ko'proq ko'rsatadi? (BIRINCHI yoki IKKINCHI)", "BIRINCHI", "To'xtagan soat kuniga 2 marta aniq vaqtni ko'rsatadi, ikkinchisi esa taxminan 2 yilda bir marta."],
-    [7, "Mantiq", "81 ta bir xil tangadan bittasi yengilroq. Pallali tarozida eng kamida necha marta tortib, uni aniq topish mumkin?", "4"],
-    [8, "Mantiq", "Agar 1 = 5, 2 = 25, 3 = 125, 4 = 625 bo'lsa, 5 = ?", "1", "Birinchi qatorning o'zida yozilgan: 1 = 5, demak 5 = 1."],
-    [8, "Mantiq", "Yassi pitsani 4 ta to'g'ri kesim bilan eng ko'pi bilan nechta bo'lakka bo'lish mumkin?", "11"],
-    [8, "Mantiq", "Hech bir baliq qush emas. Ba'zi qushlar suzadi. Demak, suzadiganlarning ba'zilari baliq emasmi? (HA yoki YO'Q)", "HA", "Suzadigan qushlar baliq emas."],
-    [8, "Mantiq", "1 dan 100 gacha bo'lgan sonlarni yozib chiqishda 9 raqami necha marta ishlatiladi?", "20"],
-    [8, "Mantiq", "1 dan 100 gacha bo'lgan sonlarni yozib chiqishda 1 raqami necha marta ishlatiladi?", "21"],
-    [8, "Mantiq", "Bir sutkada soat va minut millari necha marta to'g'ri burchak hosil qiladi?", "44"],
-    [8, "Mantiq", "3 kishi 3 kunda 3 qozon osh yeydi. 9 kishi 9 kunda necha qozon osh yeydi?", "27", "Bir kishi bir kunda 1/3 qozon yeydi: 9 × 9 ÷ 3 = 27."],
-    [8, "Mantiq", "Velosipedchi A dan B ga 20 km/soat, qaytishda esa 30 km/soat tezlikda yurdi. Uning butun yo'ldagi o'rtacha tezligi necha km/soat?", "24", "Masofa 60 km bo'lsin: borish 3 soat, qaytish 2 soat. 120 ÷ 5 = 24."],
-    [9, "Mantiq", "Yigit dedi: \"Kechadan oldingi kuni men 17 yoshda edim, kelasi yil esa 20 yoshga to'laman.\" Uning tug'ilgan kuni qaysi oyda?", "DEKABR", "Tug'ilgan kuni 31-dekabr, bugun 1-yanvar."],
-    [9, "Mantiq", "Baliqning boshi 9 sm. Dumi bosh va tananing yarmi yig'indisiga teng. Tanasi esa bosh va dum yig'indisiga teng. Baliqning butun uzunligi necha sm?", "72", "Bosh 9, dum 27, tana 36."],
-    [9, "Mantiq", "Ketma-ketlikni davom ettiring:\n1, 11, 21, 1211, 111221, ?", "312211", "Har bir son oldingisini \"o'qiydi\": 111221 = uchta 1, ikkita 2, bitta 1."],
-    [10, "Mantiq", "Yo'lakda 100 ta yopiq eshik bor. 1-kishi hamma eshikni ochadi, 2-kishi har 2-eshikning holatini o'zgartiradi, 3-kishi har 3-eshikni va hokazo 100-kishigacha. Oxirida nechta eshik ochiq qoladi?", "10", "Faqat to'liq kvadrat raqamli eshiklar: 1, 4, 9, ..., 100."],
-    [10, "Mantiq", "Shaxmat taxtasida jami nechta kvadrat bor (barcha o'lchamdagilarni hisoblang)?", "204", "1² + 2² + ... + 8² = 204."],
-
-    // ===== Hisob =====
-    [5, "Hisob", "2 ning 10-darajasi nechaga teng?", "1024"],
-    [6, "Hisob", "1 dan 100 gacha bo'lgan barcha sonlar yig'indisi qancha?", "5050", "(1 + 100) × 50 = 5050."],
-    [7, "Hisob", "1 dan 50 gacha bo'lgan barcha toq sonlar yig'indisi qancha?", "625", "Birinchi 25 ta toq son yig'indisi 25² = 625."],
-    [4, "Ketma-ketlik", "Ketma-ketlikni davom ettiring:\n2, 3, 5, 7, 11, 13, ?", "17", "Tub sonlar."],
-    [6, "Ketma-ketlik", "Ketma-ketlikni davom ettiring:\n1, 2, 6, 24, 120, ?", "720", "×2, ×3, ×4, ×5, ×6."],
-
-    // ===== IQ: o'xshashlik va ortiqchasi =====
-    [1, "IQ", "Kun — hafta, oy — ?", "YIL"],
-    [1, "IQ", "Ko'z — ko'rish, quloq — ?", "ESHITISH"],
-    [2, "IQ", "Qo'l — qo'lqop, oyoq — ?", "PAYPOQ"],
-    [2, "IQ", "Rassom — mo'yqalam, yozuvchi — ?", "QALAM"],
-    [2, "IQ", "Sut — sigir, asal — ?", "ASALARI"],
-    [2, "IQ", "Gramm — kilogramm, metr — ?", "KILOMETR"],
-    [3, "IQ", "Qush — qanot, baliq — ?", "SUZGICH"],
-    [3, "IQ", "Askar — armiya, futbolchi — ?", "JAMOA"],
-    [3, "IQ", "Soat — vaqt, termometr — ?", "HARORAT"],
-    [3, "IQ", "Oyoq — tizza, qo'l — ?", "TIRSAK"],
-    [3, "IQ", "Qo'y — qo'zi, ot — ?", "TOY"],
-    [4, "IQ", "Sigir — buzoq, echki — ?", "ULOQ"],
-    [1, "IQ", "Ortiqchasini toping:\nOLMA, NOK, SABZI, O'RIK, GILOS", "SABZI", "Qolganlari meva."],
-    [2, "IQ", "Ortiqchasini toping:\nTOSHKENT, SAMARQAND, BUXORO, OLMAOTA, XIVA", "OLMAOTA", "Qolganlari O'zbekiston shaharlari."],
-    [2, "IQ", "Ortiqchasini toping:\nKVADRAT, ROMB, TRAPETSIYA, DOIRA, PARALLELOGRAMM", "DOIRA", "Qolganlari to'rtburchaklar."],
-    [2, "IQ", "Ortiqchasini toping:\nMETR, SANTIMETR, KILOGRAMM, KILOMETR, MILLIMETR", "KILOGRAMM", "Qolganlari uzunlik birliklari."],
-    [2, "IQ", "Ortiqchasini toping:\n1, 4, 9, 16, 20, 25", "20", "Qolganlari to'liq kvadratlar."],
-    [3, "IQ", "Ortiqchasini toping:\nMERKURIY, VENERA, OY, MARS, YUPITER", "OY", "Oy — sayyora emas, yo'ldosh."],
-    [3, "IQ", "Ortiqchasini toping:\n16, 25, 36, 48, 64", "48"],
-    [3, "IQ", "Ortiqchasini toping:\n2, 4, 8, 16, 24, 32", "24", "Qolganlari 2 ning darajalari."],
-    [4, "IQ", "Ortiqchasini toping:\n3, 5, 7, 9, 11, 13", "9", "9 — tub son emas."],
-    [4, "IQ", "Ortiqchasini toping:\n8, 27, 64, 100, 125", "100", "Qolganlari kublar."],
-    [4, "IQ", "Ortiqchasini toping:\nPINGVIN, TUYAQUSH, KIVI, BURGUT", "BURGUT", "Faqat burgut ucha oladi."],
-    [4, "IQ", "Ortiqchasini toping:\nODAM, ILON, DELFIN, KO'RSHAPALAK, SIGIR", "ILON", "Qolganlari sut emizuvchilar."],
-    [4, "IQ", "Ortiqchasini toping:\nMIS, TEMIR, OLTIN, OLMOS, KUMUSH", "OLMOS", "Qolganlari metallar."],
-    [4, "IQ", "Ortiqchasini toping:\n121, 343, 454, 565, 678", "678", "Qolganlari ikki tomondan bir xil o'qiladi."],
-    [4, "IQ", "Ortiqchasini toping:\nNIL, AMAZONKA, AMUDARYO, BAYKAL, MISSISIPI", "BAYKAL", "Baykal — ko'l, qolganlari daryolar."],
-    [5, "IQ", "Ortiqchasini toping:\nKIT, AKULA, DELFIN, TYULEN", "AKULA", "Akula — baliq, qolganlari sut emizuvchilar."],
-    [5, "IQ", "Ortiqchasini toping:\n11, 13, 17, 19, 21, 23", "21", "21 = 3 × 7, tub emas."],
-    [5, "IQ", "Ortiqchasini toping:\nXLOR, KISLOROD, AZOT, TEMIR, VODOROD", "TEMIR", "Qolganlari oddiy sharoitda gaz."],
-    [5, "IQ", "Bu harf \"Toshkent\" so'zida ikki marta, \"Termiz\" so'zida bir marta uchraydi, \"Buxoro\" so'zida esa umuman yo'q. Qaysi harf?", "T"],
+  const DATA = [
+    ["h0",1,"Topishmoq","Tishlari bor, lekin hech qachon tishlamaydi.","TAROQ",""],
+    ["h1",1,"Topishmoq","Oyoqsiz yuradi, qanotsiz uchadi, ko'zsiz yig'laydi.","BULUT",""],
+    ["h3",1,"Topishmoq","Sindirmaguningizcha undan foydalana olmaysiz.","TUXUM",""],
+    ["h6",1,"Topishmoq","U sizga tegishli, ammo boshqalar undan sizga nisbatan ancha ko'proq foydalanishadi.","ISM","Ismingizni o'zingizdan ko'ra boshqalar ko'proq aytishadi."],
+    ["h16",2,"Topishmoq","Suvda tug'iladi, lekin suvga tushsa yo'q bo'lib ketadi.","TUZ",""],
+    ["h26",3,"Topishmoq","Shaharlari bor, lekin uylari yo'q. Daryolari bor, lekin suvi yo'q. O'rmonlari bor, lekin bitta ham daraxti yo'q.","XARITA",""],
+    ["h27",3,"Topishmoq","Kalitlari ko'p, lekin bitta ham eshik ochmaydi. Bo'sh joyi bor, lekin unga kira olmaysiz.","KLAVIATURA",""],
+    ["h29",3,"Topishmoq","Qanchalik ko'p bo'lsa, shunchalik kam ko'rasiz.","QORONG'ULIK",""],
+    ["h38",4,"Topishmoq","Undan yengil narsa yo'q, lekin eng kuchli odam ham uni bir necha daqiqadan ortiq ushlab turolmaydi.","NAFAS",""],
+    ["h39",4,"Topishmoq","Uni boshqalarga bergan sari o'zingizda kamaymaydi, aksincha ko'payadi.","BILIM",""],
+    ["h40",4,"Topishmoq","Bitta teshikdan kirib, uchta teshikdan chiqasiz. Chiqqaningizdan keyin esa uning ichida bo'lasiz.","KO'YLAK",""],
+    ["h41",4,"Topishmoq","Ishlatmasangiz zanglaydi, ishlatgan sari charxlanadi. Lekin u temir emas.","AQL",""],
+    ["h44",4,"Topishmoq","Bir kishi yomg'irda soyabonsiz va bosh kiyimsiz yurdi, lekin birorta ham sochi ho'l bo'lmadi. Nega? U ...","KAL",""],
+    ["h45",4,"Topishmoq","Qaysi so'z har doim noto'g'ri yoziladi?","NOTO'G'RI","\"Noto'g'ri\" so'zi doim aynan \"noto'g'ri\" deb yoziladi."],
+    ["h47",5,"Topishmoq","Uni yasagan kishi sotadi, sotib olgan kishi ishlatmaydi, ishlatgan kishi esa buni bilmaydi.","TOBUT",""],
+    ["h48",5,"Topishmoq","Hammaga beriladi, ammo hech kim uni to'xtata olmaydi, qaytarib ham bo'lmaydi. Uni yo'qotish eng katta isrof.","VAQT",""],
+    ["h49",1,"Mantiq","Musobaqada ikkinchi o'rinda yugurayotgan sportchini quvib o'tdingiz. Endi nechanchi o'rindasiz?","2","Siz ikkinchini quvib o'tdingiz — uning o'rnini egalladingiz, birinchi esa hali oldinda."],
+    ["h51",2,"Mantiq","Bir yilda nechta oyda 28 kun bor?","12","Hamma oylarda kamida 28 kun bor."],
+    ["h53",2,"Mantiq","Shifokor sizga 3 ta tabletka berib, har yarim soatda bittadan ichishni buyurdi. Hamma tabletkalar necha daqiqada tugaydi?","60","Birinchisi darhol, ikkinchisi 30-daqiqada, uchinchisi 60-daqiqada."],
+    ["h54",2,"Mantiq","Ikki ota va ikki o'g'il baliq oviga borib, 3 ta baliq tutishdi. Har biriga bittadan baliq tegdi. Ular necha kishi edi?","3","Bobo, ota va o'g'il: ota ham ota, ham o'g'il."],
+    ["h55",2,"Mantiq","Qorong'i xonaga bitta gugurt bilan kirdingiz. Xonada sham, moychiroq va pechka bor. Birinchi navbatda nimani yoqasiz?","GUGURT",""],
+    ["h61",3,"Mantiq","Bitta g'isht 1 kg + yarim g'isht og'irlikda. Bitta g'isht necha kilogramm?","2","Yarim g'isht = 1 kg, demak butun g'isht 2 kg."],
+    ["h64",4,"Mantiq","Shisha probkasi bilan birga 1100 so'm turadi. Shisha probkadan 1000 so'm qimmat. Probka necha so'm?","50","Probka 50, shisha 1050: jami 1100."],
+    ["h65",4,"Mantiq","5 ta dastgoh 5 ta detalni 5 daqiqada yasaydi. 100 ta dastgoh 100 ta detalni necha daqiqada yasaydi?","5","Har bir dastgoh bitta detalni 5 daqiqada yasaydi."],
+    ["h66",4,"Mantiq","6 yoshimda singlim mendan ikki baravar kichik edi. Hozir men 70 yoshdaman. Singlim necha yoshda?","67","Farq 3 yosh va u o'zgarmaydi."],
+    ["h71",4,"Mantiq","Bitta tuxumni 4 daqiqada qaynatish mumkin. 6 ta tuxumni bitta qozonda bir vaqtda qaynatish necha daqiqa oladi?","4",""],
+    ["h72",4,"Mantiq","Kubning nechta qirrasi bor?","12",""],
+    ["h73",5,"Mantiq","Bir kishi suratga qarab dedi: \"Mening aka-ukam ham, opa-singlim ham yo'q, lekin bu odamning otasi — mening otamning o'g'li.\" Suratdagi odam unga kim bo'ladi?","O'G'LI","\"Otamning o'g'li\" — uning o'zi. Demak, suratdagi odamning otasi — u."],
+    ["h75",5,"Mantiq","Sakkizta bir xil ko'rinishdagi tangadan bittasi yengilroq. Pallali tarozida eng kamida necha marta tortib, uni aniq topish mumkin?","2","3+3 ni torting. Teng bo'lsa — qolgan 2 tadan; teng bo'lmasa — yengil 3 talikdan 1+1 ni torting."],
+    ["h76",5,"Mantiq","Savatda 5 ta olma bor edi. Siz ularni 5 ta bolaga bittadan berdingiz, lekin savatda bitta olma qoldi. Shunday bo'lishi mumkinmi? (HA yoki YO'Q)","HA","Oxirgi bolaga olmani savati bilan bergansiz."],
+    ["h78",5,"Mantiq","Agar 2 kishi 2 ta chuqurni 2 soatda qazisa, 1 kishi 1 ta chuqurni necha soatda qazadi?","2",""],
+    ["h80",5,"Mantiq","Kitob 100 so'm + o'z narxining yarmiga teng turadi. Kitob necha so'm?","200","Narxning yarmi 100 so'm, demak narx 200."],
+    ["h82",6,"Mantiq","27 ta bir xil tangadan bittasi yengilroq. Pallali tarozida eng kamida necha marta tortib, uni aniq topish mumkin?","3","Har tortishda guruhni 3 ga bo'lasiz: 27 → 9 → 3 → 1."],
+    ["h83",6,"Mantiq","100 kishidan 90 tasi choyni, 80 tasi kofeni yaxshi ko'radi. Ikkalasini ham yaxshi ko'radiganlar kamida nechta?","70","90 + 80 − 100 = 70."],
+    ["h84",6,"Mantiq","Oilada har bir qizning aka-ukalari soni opa-singillari soniga teng. Har bir o'g'ilning esa opa-singillari aka-ukalaridan ikki baravar ko'p. Oilada nechta farzand bor?","7","4 qiz va 3 o'g'il."],
+    ["h85",6,"Mantiq","Soat 6 ni 5 soniyada chaladi (6 ta zarb). 12 ni necha soniyada chaladi?","11","6 zarb orasida 5 ta oraliq: har biri 1 soniya. 12 zarbda 11 ta oraliq."],
+    ["h86",6,"Mantiq","Katta kubni bo'yab, keyin 27 ta bir xil kichik kubchaga bo'lishdi. Nechta kubchaning hech bir tomoni bo'yalmagan?","1",""],
+    ["h87",6,"Mantiq","Katta kubni bo'yab, 27 ta kichik kubchaga bo'lishdi. Nechta kubchaning aynan 2 ta tomoni bo'yalgan?","12","Har bir qirraning o'rtasidagi kubcha: 12 ta qirra."],
+    ["h88",6,"Mantiq","Katta kubni bo'yab, 27 ta kichik kubchaga bo'lishdi. Nechta kubchaning aynan 1 ta tomoni bo'yalgan?","6",""],
+    ["h89",6,"Mantiq","Barcha mushuklar hayvon. Ba'zi hayvonlar qora rangda. Demak, ba'zi mushuklar albatta qora bo'ladimi? (HA yoki YO'Q)","YO'Q","Qora hayvonlar orasida mushuk bo'lmasligi ham mumkin."],
+    ["h90",6,"Mantiq","Tetraedrning (uchburchakli piramida) nechta yog'i bor?","4",""],
+    ["h97",7,"Mantiq","81 ta bir xil tangadan bittasi yengilroq. Pallali tarozida eng kamida necha marta tortib, uni aniq topish mumkin?","4",""],
+    ["h98",8,"Mantiq","Agar 1 = 5, 2 = 25, 3 = 125, 4 = 625 bo'lsa, 5 = ?","1","Birinchi qatorning o'zida yozilgan: 1 = 5, demak 5 = 1."],
+    ["h99",8,"Mantiq","Yassi pitsani 4 ta to'g'ri kesim bilan eng ko'pi bilan nechta bo'lakka bo'lish mumkin?","11",""],
+    ["h101",8,"Mantiq","1 dan 100 gacha bo'lgan sonlarni yozib chiqishda 9 raqami necha marta ishlatiladi?","20",""],
+    ["h102",8,"Mantiq","1 dan 100 gacha bo'lgan sonlarni yozib chiqishda 1 raqami necha marta ishlatiladi?","21",""],
+    ["h104",8,"Mantiq","3 kishi 3 kunda 3 qozon osh yeydi. 9 kishi 9 kunda necha qozon osh yeydi?","27","Bir kishi bir kunda 1/3 qozon yeydi: 9 × 9 ÷ 3 = 27."],
+    ["h109",10,"Mantiq","Yo'lakda 100 ta yopiq eshik bor. 1-kishi hamma eshikni ochadi, 2-kishi har 2-eshikning holatini o'zgartiradi, 3-kishi har 3-eshikni va hokazo 100-kishigacha. Oxirida nechta eshik ochiq qoladi?","10","Faqat to'liq kvadrat raqamli eshiklar: 1, 4, 9, ..., 100."],
+    ["h110",10,"Mantiq","Shaxmat taxtasida jami nechta kvadrat bor (barcha o'lchamdagilarni hisoblang)?","204","1² + 2² + ... + 8² = 204."],
+    ["h115",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n1, 2, 6, 24, 120, ?","720","×2, ×3, ×4, ×5, ×6."],
+    ["h143",5,"IQ","Ortiqchasini toping:\nKIT, AKULA, DELFIN, TYULEN","AKULA","Akula — baliq, qolganlari sut emizuvchilar."],
+    ["h144",5,"IQ","Ortiqchasini toping:\n11, 13, 17, 19, 21, 23","21","21 = 3 × 7, tub emas."],
+    ["h145",5,"IQ","Ortiqchasini toping:\nXLOR, KISLOROD, AZOT, TEMIR, VODOROD","TEMIR","Qolganlari oddiy sharoitda gaz."],
+    ["w2",2,"So'z","Harflari aralashib ketgan so'zni tiklang (hayvon):\nY U T A","TUYA",""],
+    ["g3_0",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n9, 30, 15, 31, 21, 32, 27, ?","33","Toq o'rinlarda: +6; juft o'rinlarda: +1."],
+    ["g3_1",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n5, 64, 7, 66, 9, 68, 11, ?","70","Toq o'rinlarda: +2; juft o'rinlarda: +2."],
+    ["g3_2",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n10, 64, 12, 65, 14, 66, 16, ?","67","Toq o'rinlarda: +2; juft o'rinlarda: +1."],
+    ["g3_3",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n16, 47, 21, 50, 26, 53, 31, ?","56","Toq o'rinlarda: +5; juft o'rinlarda: +3."],
+    ["g3_4",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n7, 34, 11, 35, 15, 36, 19, ?","37","Toq o'rinlarda: +4; juft o'rinlarda: +1."],
+    ["g3_5",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n4, 40, 9, 41, 14, 42, 19, ?","43","Toq o'rinlarda: +5; juft o'rinlarda: +1."],
+    ["g3_6",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n4, 67, 10, 70, 16, 73, 22, ?","76","Toq o'rinlarda: +6; juft o'rinlarda: +3."],
+    ["g3_7",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n12, 55, 14, 54, 16, 53, 18, ?","52","Toq o'rinlarda: +2; juft o'rinlarda: −1."],
+    ["g3_8",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n4, 41, 10, 37, 16, 33, 22, ?","29","Toq o'rinlarda: +6; juft o'rinlarda: −4."],
+    ["g3_9",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n19, 38, 27, 39, 35, 40, 43, ?","41","Toq o'rinlarda: +8; juft o'rinlarda: +1."],
+    ["g3_10",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n11, 49, 20, 51, 29, 53, 38, ?","55","Toq o'rinlarda: +9; juft o'rinlarda: +2."],
+    ["g3_11",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n8, 62, 11, 61, 14, 60, 17, ?","59","Toq o'rinlarda: +3; juft o'rinlarda: −1."],
+    ["g3_12",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n11, 64, 20, 59, 29, 54, 38, ?","49","Toq o'rinlarda: +9; juft o'rinlarda: −5."],
+    ["g3_13",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n20, 58, 26, 55, 32, 52, 38, ?","49","Toq o'rinlarda: +6; juft o'rinlarda: −3."],
+    ["g3_14",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n9, 67, 12, 73, 15, 79, 18, ?","85","Toq o'rinlarda: +3; juft o'rinlarda: +6."],
+    ["g3_15",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n4, 61, 9, 62, 14, 63, 19, ?","64","Toq o'rinlarda: +5; juft o'rinlarda: +1."],
+    ["g3_16",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n20, 60, 27, 62, 34, 64, 41, ?","66","Toq o'rinlarda: +7; juft o'rinlarda: +2."],
+    ["g3_17",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n13, 64, 17, 67, 21, 70, 25, ?","73","Toq o'rinlarda: +4; juft o'rinlarda: +3."],
+    ["g3_18",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n12, 69, 14, 71, 16, 73, 18, ?","75","Toq o'rinlarda: +2; juft o'rinlarda: +2."],
+    ["g3_19",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n10, 65, 15, 67, 20, 69, 25, ?","71","Toq o'rinlarda: +5; juft o'rinlarda: +2."],
+    ["g3_20",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n17, 54, 21, 60, 25, 66, 29, ?","72","Toq o'rinlarda: +4; juft o'rinlarda: +6."],
+    ["g3_21",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n1, 58, 6, 56, 11, 54, 16, ?","52","Toq o'rinlarda: +5; juft o'rinlarda: −2."],
+    ["g3_22",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n17, 50, 21, 51, 25, 52, 29, ?","53","Toq o'rinlarda: +4; juft o'rinlarda: +1."],
+    ["g3_23",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n1, 62, 9, 57, 17, 52, 25, ?","47","Toq o'rinlarda: +8; juft o'rinlarda: −5."],
+    ["g3_24",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n19, 65, 27, 64, 35, 63, 43, ?","62","Toq o'rinlarda: +8; juft o'rinlarda: −1."],
+    ["g3_25",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n7, 64, 16, 66, 25, 68, 34, ?","70","Toq o'rinlarda: +9; juft o'rinlarda: +2."],
+    ["g3_26",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n16, 37, 24, 36, 32, 35, 40, ?","34","Toq o'rinlarda: +8; juft o'rinlarda: −1."],
+    ["g3_27",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n5, 54, 7, 55, 9, 56, 11, ?","57","Toq o'rinlarda: +2; juft o'rinlarda: +1."],
+    ["g3_28",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n12, 32, 19, 37, 26, 42, 33, ?","47","Toq o'rinlarda: +7; juft o'rinlarda: +5."],
+    ["g3_29",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n8, 31, 12, 28, 16, 25, 20, ?","22","Toq o'rinlarda: +4; juft o'rinlarda: −3."],
+    ["g3_30",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n3, 35, 9, 34, 15, 33, 21, ?","32","Toq o'rinlarda: +6; juft o'rinlarda: −1."],
+    ["g3_31",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n6, 44, 10, 39, 14, 34, 18, ?","29","Toq o'rinlarda: +4; juft o'rinlarda: −5."],
+    ["g3_32",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n18, 48, 25, 49, 32, 50, 39, ?","51","Toq o'rinlarda: +7; juft o'rinlarda: +1."],
+    ["g3_33",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n9, 63, 17, 62, 25, 61, 33, ?","60","Toq o'rinlarda: +8; juft o'rinlarda: −1."],
+    ["g3_34",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n12, 66, 16, 72, 20, 78, 24, ?","84","Toq o'rinlarda: +4; juft o'rinlarda: +6."],
+    ["g3_35",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n10, 47, 14, 41, 18, 35, 22, ?","29","Toq o'rinlarda: +4; juft o'rinlarda: −6."],
+    ["g3_36",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n10, 59, 16, 55, 22, 51, 28, ?","47","Toq o'rinlarda: +6; juft o'rinlarda: −4."],
+    ["g3_37",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n4, 44, 10, 45, 16, 46, 22, ?","47","Toq o'rinlarda: +6; juft o'rinlarda: +1."],
+    ["g3_38",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n18, 52, 21, 48, 24, 44, 27, ?","40","Toq o'rinlarda: +3; juft o'rinlarda: −4."],
+    ["g3_39",6,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n19, 68, 21, 65, 23, 62, 25, ?","59","Toq o'rinlarda: +2; juft o'rinlarda: −3."],
+    ["g5_13",7,"Ketma-ketlik","Ketma-ketlikni davom ettiring:\n120, 211, 338, 507, 724, ?","995","Qoida: n³ − 5."],
+    ["g9_0",5,"Mantiq","Shilliqqurt chuqurligi 31 metr bo'lgan quduq tubida. U kunduzi 2 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","30","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 2 m chiqib, qaytib tushmaydi."],
+    ["g9_1",5,"Mantiq","Shilliqqurt chuqurligi 18 metr bo'lgan quduq tubida. U kunduzi 3 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","16","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 3 m chiqib, qaytib tushmaydi."],
+    ["g9_2",5,"Mantiq","Shilliqqurt chuqurligi 35 metr bo'lgan quduq tubida. U kunduzi 3 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","33","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 3 m chiqib, qaytib tushmaydi."],
+    ["g9_3",5,"Mantiq","Shilliqqurt chuqurligi 30 metr bo'lgan quduq tubida. U kunduzi 8 metr yuqoriga ko'tariladi, kechasi esa 4 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","7","Har sutkada 4 m ko'tariladi, lekin oxirgi kuni 8 m chiqib, qaytib tushmaydi."],
+    ["g9_4",5,"Mantiq","Shilliqqurt chuqurligi 11 metr bo'lgan quduq tubida. U kunduzi 8 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","2","Har sutkada 6 m ko'tariladi, lekin oxirgi kuni 8 m chiqib, qaytib tushmaydi."],
+    ["g9_5",5,"Mantiq","Shilliqqurt chuqurligi 11 metr bo'lgan quduq tubida. U kunduzi 4 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","4","Har sutkada 3 m ko'tariladi, lekin oxirgi kuni 4 m chiqib, qaytib tushmaydi."],
+    ["g9_6",5,"Mantiq","Shilliqqurt chuqurligi 19 metr bo'lgan quduq tubida. U kunduzi 4 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","9","Har sutkada 2 m ko'tariladi, lekin oxirgi kuni 4 m chiqib, qaytib tushmaydi."],
+    ["g9_7",5,"Mantiq","Shilliqqurt chuqurligi 40 metr bo'lgan quduq tubida. U kunduzi 3 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","38","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 3 m chiqib, qaytib tushmaydi."],
+    ["g9_8",5,"Mantiq","Shilliqqurt chuqurligi 18 metr bo'lgan quduq tubida. U kunduzi 2 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","17","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 2 m chiqib, qaytib tushmaydi."],
+    ["g9_9",5,"Mantiq","Shilliqqurt chuqurligi 20 metr bo'lgan quduq tubida. U kunduzi 8 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","3","Har sutkada 6 m ko'tariladi, lekin oxirgi kuni 8 m chiqib, qaytib tushmaydi."],
+    ["g9_10",5,"Mantiq","Shilliqqurt chuqurligi 29 metr bo'lgan quduq tubida. U kunduzi 6 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","7","Har sutkada 4 m ko'tariladi, lekin oxirgi kuni 6 m chiqib, qaytib tushmaydi."],
+    ["g9_11",5,"Mantiq","Shilliqqurt chuqurligi 10 metr bo'lgan quduq tubida. U kunduzi 6 metr yuqoriga ko'tariladi, kechasi esa 4 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","3","Har sutkada 2 m ko'tariladi, lekin oxirgi kuni 6 m chiqib, qaytib tushmaydi."],
+    ["g9_12",5,"Mantiq","Shilliqqurt chuqurligi 34 metr bo'lgan quduq tubida. U kunduzi 8 metr yuqoriga ko'tariladi, kechasi esa 6 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","14","Har sutkada 2 m ko'tariladi, lekin oxirgi kuni 8 m chiqib, qaytib tushmaydi."],
+    ["g9_13",5,"Mantiq","Shilliqqurt chuqurligi 38 metr bo'lgan quduq tubida. U kunduzi 8 metr yuqoriga ko'tariladi, kechasi esa 3 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","7","Har sutkada 5 m ko'tariladi, lekin oxirgi kuni 8 m chiqib, qaytib tushmaydi."],
+    ["g9_14",5,"Mantiq","Shilliqqurt chuqurligi 32 metr bo'lgan quduq tubida. U kunduzi 7 metr yuqoriga ko'tariladi, kechasi esa 6 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","26","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 7 m chiqib, qaytib tushmaydi."],
+    ["g9_15",5,"Mantiq","Shilliqqurt chuqurligi 24 metr bo'lgan quduq tubida. U kunduzi 8 metr yuqoriga ko'tariladi, kechasi esa 5 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","7","Har sutkada 3 m ko'tariladi, lekin oxirgi kuni 8 m chiqib, qaytib tushmaydi."],
+    ["g9_16",5,"Mantiq","Shilliqqurt chuqurligi 37 metr bo'lgan quduq tubida. U kunduzi 3 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","35","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 3 m chiqib, qaytib tushmaydi."],
+    ["g9_17",5,"Mantiq","Shilliqqurt chuqurligi 29 metr bo'lgan quduq tubida. U kunduzi 2 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","28","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 2 m chiqib, qaytib tushmaydi."],
+    ["g9_18",5,"Mantiq","Shilliqqurt chuqurligi 31 metr bo'lgan quduq tubida. U kunduzi 7 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","6","Har sutkada 5 m ko'tariladi, lekin oxirgi kuni 7 m chiqib, qaytib tushmaydi."],
+    ["g9_19",5,"Mantiq","Shilliqqurt chuqurligi 36 metr bo'lgan quduq tubida. U kunduzi 4 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","12","Har sutkada 3 m ko'tariladi, lekin oxirgi kuni 4 m chiqib, qaytib tushmaydi."],
+    ["g9_20",5,"Mantiq","Shilliqqurt chuqurligi 12 metr bo'lgan quduq tubida. U kunduzi 4 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","4","Har sutkada 3 m ko'tariladi, lekin oxirgi kuni 4 m chiqib, qaytib tushmaydi."],
+    ["g9_21",5,"Mantiq","Shilliqqurt chuqurligi 18 metr bo'lgan quduq tubida. U kunduzi 8 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","3","Har sutkada 6 m ko'tariladi, lekin oxirgi kuni 8 m chiqib, qaytib tushmaydi."],
+    ["g9_22",5,"Mantiq","Shilliqqurt chuqurligi 39 metr bo'lgan quduq tubida. U kunduzi 8 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","7","Har sutkada 6 m ko'tariladi, lekin oxirgi kuni 8 m chiqib, qaytib tushmaydi."],
+    ["g9_23",5,"Mantiq","Shilliqqurt chuqurligi 28 metr bo'lgan quduq tubida. U kunduzi 7 metr yuqoriga ko'tariladi, kechasi esa 5 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","12","Har sutkada 2 m ko'tariladi, lekin oxirgi kuni 7 m chiqib, qaytib tushmaydi."],
+    ["g9_24",5,"Mantiq","Shilliqqurt chuqurligi 22 metr bo'lgan quduq tubida. U kunduzi 5 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","6","Har sutkada 4 m ko'tariladi, lekin oxirgi kuni 5 m chiqib, qaytib tushmaydi."],
+    ["g9_25",5,"Mantiq","Shilliqqurt chuqurligi 27 metr bo'lgan quduq tubida. U kunduzi 5 metr yuqoriga ko'tariladi, kechasi esa 4 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","23","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 5 m chiqib, qaytib tushmaydi."],
+    ["g9_26",5,"Mantiq","Shilliqqurt chuqurligi 33 metr bo'lgan quduq tubida. U kunduzi 6 metr yuqoriga ko'tariladi, kechasi esa 2 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","8","Har sutkada 4 m ko'tariladi, lekin oxirgi kuni 6 m chiqib, qaytib tushmaydi."],
+    ["g9_27",5,"Mantiq","Shilliqqurt chuqurligi 38 metr bo'lgan quduq tubida. U kunduzi 2 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","37","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 2 m chiqib, qaytib tushmaydi."],
+    ["g9_28",5,"Mantiq","Shilliqqurt chuqurligi 23 metr bo'lgan quduq tubida. U kunduzi 7 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","4","Har sutkada 6 m ko'tariladi, lekin oxirgi kuni 7 m chiqib, qaytib tushmaydi."],
+    ["g9_29",5,"Mantiq","Shilliqqurt chuqurligi 27 metr bo'lgan quduq tubida. U kunduzi 2 metr yuqoriga ko'tariladi, kechasi esa 1 metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?","26","Har sutkada 1 m ko'tariladi, lekin oxirgi kuni 2 m chiqib, qaytib tushmaydi."],
+    ["g12_23",8,"Hisob","Soat aynan 3:18 ni ko'rsatmoqda. Soat mili va minut mili orasidagi kichik burchak necha gradus?","9","Minut mili har daqiqada 6°, soat mili esa 0,5° suriladi."],
+    ["g12_34",5,"Hisob","Soat aynan 11:00 ni ko'rsatmoqda. Soat mili va minut mili orasidagi kichik burchak necha gradus?","30","Minut mili har daqiqada 6°, soat mili esa 0,5° suriladi."],
+    ["g13_0",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 26 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","13","O'g'il 13, ota 52 yoshda. 26 yildan keyin: 78 = 2 × 39."],
+    ["g13_1",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 12 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","12","O'g'il 12, ota 60 yoshda. 12 yildan keyin: 72 = 3 × 24."],
+    ["g13_2",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 28 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","14","O'g'il 14, ota 56 yoshda. 28 yildan keyin: 84 = 2 × 42."],
+    ["g13_3",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 30 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","10","O'g'il 10, ota 50 yoshda. 30 yildan keyin: 80 = 2 × 40."],
+    ["g13_4",8,"Hisob","Hozir ota o'g'lidan 3 marta katta. 16 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","16","O'g'il 16, ota 48 yoshda. 16 yildan keyin: 64 = 2 × 32."],
+    ["g13_5",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 9 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","18","O'g'il 18, ota 72 yoshda. 9 yildan keyin: 81 = 3 × 27."],
+    ["g13_6",8,"Hisob","Hozir ota o'g'lidan 7 marta katta. 12 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","6","O'g'il 6, ota 42 yoshda. 12 yildan keyin: 54 = 3 × 18."],
+    ["g13_7",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 4 yildan keyin esa ota o'g'lidan 4 marta katta bo'ladi. O'g'il hozir necha yoshda?","12","O'g'il 12, ota 60 yoshda. 4 yildan keyin: 64 = 4 × 16."],
+    ["g13_8",8,"Hisob","Hozir ota o'g'lidan 3 marta katta. 9 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","9","O'g'il 9, ota 27 yoshda. 9 yildan keyin: 36 = 2 × 18."],
+    ["g13_9",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 7 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","14","O'g'il 14, ota 56 yoshda. 7 yildan keyin: 63 = 3 × 21."],
+    ["g13_10",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 32 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","16","O'g'il 16, ota 64 yoshda. 32 yildan keyin: 96 = 2 × 48."],
+    ["g13_11",8,"Hisob","Hozir ota o'g'lidan 3 marta katta. 10 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","10","O'g'il 10, ota 30 yoshda. 10 yildan keyin: 40 = 2 × 20."],
+    ["g13_12",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 5 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","10","O'g'il 10, ota 40 yoshda. 5 yildan keyin: 45 = 3 × 15."],
+    ["g13_13",8,"Hisob","Hozir ota o'g'lidan 7 marta katta. 14 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","7","O'g'il 7, ota 49 yoshda. 14 yildan keyin: 63 = 3 × 21."],
+    ["g13_14",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 30 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","15","O'g'il 15, ota 60 yoshda. 30 yildan keyin: 90 = 2 × 45."],
+    ["g13_15",8,"Hisob","Hozir ota o'g'lidan 6 marta katta. 6 yildan keyin esa ota o'g'lidan 4 marta katta bo'ladi. O'g'il hozir necha yoshda?","9","O'g'il 9, ota 54 yoshda. 6 yildan keyin: 60 = 4 × 15."],
+    ["g13_16",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 4 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","8","O'g'il 8, ota 32 yoshda. 4 yildan keyin: 36 = 3 × 12."],
+    ["g13_17",8,"Hisob","Hozir ota o'g'lidan 3 marta katta. 12 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","12","O'g'il 12, ota 36 yoshda. 12 yildan keyin: 48 = 2 × 24."],
+    ["g13_18",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 13 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","13","O'g'il 13, ota 65 yoshda. 13 yildan keyin: 78 = 3 × 26."],
+    ["g13_19",8,"Hisob","Hozir ota o'g'lidan 6 marta katta. 8 yildan keyin esa ota o'g'lidan 4 marta katta bo'ladi. O'g'il hozir necha yoshda?","12","O'g'il 12, ota 72 yoshda. 8 yildan keyin: 80 = 4 × 20."],
+    ["g13_20",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 18 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","9","O'g'il 9, ota 36 yoshda. 18 yildan keyin: 54 = 2 × 27."],
+    ["g13_21",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 20 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","10","O'g'il 10, ota 40 yoshda. 20 yildan keyin: 60 = 2 × 30."],
+    ["g13_22",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 11 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","11","O'g'il 11, ota 55 yoshda. 11 yildan keyin: 66 = 3 × 22."],
+    ["g13_23",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 16 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","8","O'g'il 8, ota 32 yoshda. 16 yildan keyin: 48 = 2 × 24."],
+    ["g13_24",8,"Hisob","Hozir ota o'g'lidan 7 marta katta. 7 yildan keyin esa ota o'g'lidan 4 marta katta bo'ladi. O'g'il hozir necha yoshda?","7","O'g'il 7, ota 49 yoshda. 7 yildan keyin: 56 = 4 × 14."],
+    ["g13_25",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 7 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","7","O'g'il 7, ota 35 yoshda. 7 yildan keyin: 42 = 3 × 14."],
+    ["g13_26",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 9 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","9","O'g'il 9, ota 45 yoshda. 9 yildan keyin: 54 = 3 × 18."],
+    ["g13_27",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 36 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","12","O'g'il 12, ota 60 yoshda. 36 yildan keyin: 96 = 2 × 48."],
+    ["g13_28",8,"Hisob","Hozir ota o'g'lidan 3 marta katta. 11 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","11","O'g'il 11, ota 33 yoshda. 11 yildan keyin: 44 = 2 × 22."],
+    ["g13_29",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 36 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","18","O'g'il 18, ota 72 yoshda. 36 yildan keyin: 108 = 2 × 54."],
+    ["g13_30",8,"Hisob","Hozir ota o'g'lidan 3 marta katta. 8 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","8","O'g'il 8, ota 24 yoshda. 8 yildan keyin: 32 = 2 × 16."],
+    ["g13_31",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 22 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","11","O'g'il 11, ota 44 yoshda. 22 yildan keyin: 66 = 2 × 33."],
+    ["g13_32",8,"Hisob","Hozir ota o'g'lidan 6 marta katta. 6 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","4","O'g'il 4, ota 24 yoshda. 6 yildan keyin: 30 = 3 × 10."],
+    ["g13_33",8,"Hisob","Hozir ota o'g'lidan 3 marta katta. 19 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","19","O'g'il 19, ota 57 yoshda. 19 yildan keyin: 76 = 2 × 38."],
+    ["g13_34",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 33 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","11","O'g'il 11, ota 55 yoshda. 33 yildan keyin: 88 = 2 × 44."],
+    ["g13_35",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 24 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","8","O'g'il 8, ota 40 yoshda. 24 yildan keyin: 64 = 2 × 32."],
+    ["g13_36",8,"Hisob","Hozir ota o'g'lidan 6 marta katta. 40 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","10","O'g'il 10, ota 60 yoshda. 40 yildan keyin: 100 = 2 × 50."],
+    ["g13_37",8,"Hisob","Hozir ota o'g'lidan 4 marta katta. 8 yildan keyin esa ota o'g'lidan 3 marta katta bo'ladi. O'g'il hozir necha yoshda?","16","O'g'il 16, ota 64 yoshda. 8 yildan keyin: 72 = 3 × 24."],
+    ["g13_38",8,"Hisob","Hozir ota o'g'lidan 3 marta katta. 15 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","15","O'g'il 15, ota 45 yoshda. 15 yildan keyin: 60 = 2 × 30."],
+    ["g13_39",8,"Hisob","Hozir ota o'g'lidan 5 marta katta. 15 yildan keyin esa ota o'g'lidan 2 marta katta bo'ladi. O'g'il hozir necha yoshda?","5","O'g'il 5, ota 25 yoshda. 15 yildan keyin: 40 = 2 × 20."],
+    ["g14_0",3,"Hisob","Ona qizidan 18 yosh katta. Ularning yoshlari yig'indisi 58 ga teng. Qizi necha yoshda?","20","(58 − 18) ÷ 2 = 20."],
+    ["g14_1",3,"Hisob","Ona qizidan 20 yosh katta. Ularning yoshlari yig'indisi 30 ga teng. Qizi necha yoshda?","5","(30 − 20) ÷ 2 = 5."],
+    ["g14_2",3,"Hisob","Aka va ukaning yoshlari yig'indisi 57 ga teng. Aka ukadan 1 yosh katta. Uka necha yoshda?","28","(57 − 1) ÷ 2 = 28."],
+    ["g14_3",3,"Hisob","Ona qizidan 23 yosh katta. Ularning yoshlari yig'indisi 53 ga teng. Qizi necha yoshda?","15","(53 − 23) ÷ 2 = 15."],
+    ["g14_4",3,"Hisob","Aka va ukaning yoshlari yig'indisi 66 ga teng. Aka ukadan 12 yosh katta. Uka necha yoshda?","27","(66 − 12) ÷ 2 = 27."],
+    ["g14_5",3,"Hisob","Ona qizidan 29 yosh katta. Ularning yoshlari yig'indisi 47 ga teng. Qizi necha yoshda?","9","(47 − 29) ÷ 2 = 9."],
+    ["g14_6",3,"Hisob","Ona qizidan 21 yosh katta. Ularning yoshlari yig'indisi 53 ga teng. Qizi necha yoshda?","16","(53 − 21) ÷ 2 = 16."],
+    ["g14_7",3,"Hisob","Aka va ukaning yoshlari yig'indisi 49 ga teng. Aka ukadan 11 yosh katta. Uka necha yoshda?","19","(49 − 11) ÷ 2 = 19."],
+    ["g14_8",3,"Hisob","Ona qizidan 24 yosh katta. Ularning yoshlari yig'indisi 46 ga teng. Qizi necha yoshda?","11","(46 − 24) ÷ 2 = 11."],
+    ["g14_11",3,"Hisob","Aka va ukaning yoshlari yig'indisi 25 ga teng. Aka ukadan 3 yosh katta. Uka necha yoshda?","11","(25 − 3) ÷ 2 = 11."],
+    ["g14_12",3,"Hisob","Aka va ukaning yoshlari yig'indisi 71 ga teng. Aka ukadan 11 yosh katta. Uka necha yoshda?","30","(71 − 11) ÷ 2 = 30."],
+    ["g14_13",6,"Hisob","Ota 26 yoshda, o'g'li 4 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","18","26 + x = 2 × (4 + x) → x = 18."],
+    ["g14_14",3,"Hisob","Ona qizidan 30 yosh katta. Ularning yoshlari yig'indisi 44 ga teng. Qizi necha yoshda?","7","(44 − 30) ÷ 2 = 7."],
+    ["g14_15",6,"Hisob","Ota 33 yoshda, o'g'li 5 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","23","33 + x = 2 × (5 + x) → x = 23."],
+    ["g14_16",3,"Hisob","Aka va ukaning yoshlari yig'indisi 20 ga teng. Aka ukadan 8 yosh katta. Uka necha yoshda?","6","(20 − 8) ÷ 2 = 6."],
+    ["g14_17",6,"Hisob","Ota 56 yoshda, o'g'li 14 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","28","56 + x = 2 × (14 + x) → x = 28."],
+    ["g14_18",6,"Hisob","Ota 42 yoshda, o'g'li 13 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","16","42 + x = 2 × (13 + x) → x = 16."],
+    ["g14_19",3,"Hisob","Aka va ukaning yoshlari yig'indisi 30 ga teng. Aka ukadan 4 yosh katta. Uka necha yoshda?","13","(30 − 4) ÷ 2 = 13."],
+    ["g14_20",3,"Hisob","Aka va ukaning yoshlari yig'indisi 49 ga teng. Aka ukadan 5 yosh katta. Uka necha yoshda?","22","(49 − 5) ÷ 2 = 22."],
+    ["g14_22",6,"Hisob","Ota 33 yoshda, o'g'li 7 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","19","33 + x = 2 × (7 + x) → x = 19."],
+    ["g14_23",6,"Hisob","Ota 36 yoshda, o'g'li 8 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","20","36 + x = 2 × (8 + x) → x = 20."],
+    ["g14_25",6,"Hisob","Ota 36 yoshda, o'g'li 6 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","24","36 + x = 2 × (6 + x) → x = 24."],
+    ["g14_27",6,"Hisob","Ota 24 yoshda, o'g'li 10 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","4","24 + x = 2 × (10 + x) → x = 4."],
+    ["g14_30",3,"Hisob","Aka va ukaning yoshlari yig'indisi 12 ga teng. Aka ukadan 6 yosh katta. Uka necha yoshda?","3","(12 − 6) ÷ 2 = 3."],
+    ["g14_31",3,"Hisob","Aka va ukaning yoshlari yig'indisi 27 ga teng. Aka ukadan 7 yosh katta. Uka necha yoshda?","10","(27 − 7) ÷ 2 = 10."],
+    ["g14_32",3,"Hisob","Aka va ukaning yoshlari yig'indisi 32 ga teng. Aka ukadan 12 yosh katta. Uka necha yoshda?","10","(32 − 12) ÷ 2 = 10."],
+    ["g14_33",6,"Hisob","Ota 38 yoshda, o'g'li 15 yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?","8","38 + x = 2 × (15 + x) → x = 8."],
+    ["g14_34",3,"Hisob","Ona qizidan 28 yosh katta. Ularning yoshlari yig'indisi 60 ga teng. Qizi necha yoshda?","16","(60 − 28) ÷ 2 = 16."],
+    ["g15_0",6,"Hisob","Turnirda 5 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","10","5 × 4 ÷ 2."],
+    ["g15_1",6,"Hisob","Turnirda 9 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","36","9 × 8 ÷ 2."],
+    ["g15_3",6,"Hisob","Turnirda 17 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","136","17 × 16 ÷ 2."],
+    ["g15_4",6,"Hisob","Turnirda 37 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","666","37 × 36 ÷ 2."],
+    ["g15_6",6,"Hisob","Uchrashuvda 13 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","78","13 × 12 ÷ 2."],
+    ["g15_7",6,"Hisob","Turnirda 12 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","66","12 × 11 ÷ 2."],
+    ["g15_8",6,"Hisob","Turnirda 6 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","15","6 × 5 ÷ 2."],
+    ["g15_9",6,"Hisob","Uchrashuvda 30 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","435","30 × 29 ÷ 2."],
+    ["g15_10",6,"Hisob","Turnirda 39 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","741","39 × 38 ÷ 2."],
+    ["g15_11",6,"Hisob","Turnirda 23 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","253","23 × 22 ÷ 2."],
+    ["g15_12",6,"Hisob","Uchrashuvda 22 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","231","22 × 21 ÷ 2."],
+    ["g15_16",6,"Hisob","Uchrashuvda 39 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","741","39 × 38 ÷ 2."],
+    ["g15_18",6,"Hisob","Turnirda 18 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","153","18 × 17 ÷ 2."],
+    ["g15_19",6,"Hisob","Turnirda 11 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","55","11 × 10 ÷ 2."],
+    ["g15_20",6,"Hisob","Turnirda 28 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","378","28 × 27 ÷ 2."],
+    ["g15_21",6,"Hisob","Uchrashuvda 17 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","136","17 × 16 ÷ 2."],
+    ["g15_22",6,"Hisob","Turnirda 15 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","105","15 × 14 ÷ 2."],
+    ["g15_23",6,"Hisob","Uchrashuvda 33 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","528","33 × 32 ÷ 2."],
+    ["g15_24",6,"Hisob","Uchrashuvda 18 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","153","18 × 17 ÷ 2."],
+    ["g15_26",6,"Hisob","Turnirda 31 ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?","465","31 × 30 ÷ 2."],
+    ["g15_27",6,"Hisob","Uchrashuvda 19 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","171","19 × 18 ÷ 2."],
+    ["g15_28",6,"Hisob","Uchrashuvda 34 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","561","34 × 33 ÷ 2."],
+    ["g15_29",6,"Hisob","Uchrashuvda 32 kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?","496","32 × 31 ÷ 2."],
+    ["g16_0",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 21 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","7","n × (n − 1) ÷ 2 = 21 → n = 7."],
+    ["g16_1",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 120 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","16","n × (n − 1) ÷ 2 = 120 → n = 16."],
+    ["g16_2",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 45 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","10","n × (n − 1) ÷ 2 = 45 → n = 10."],
+    ["g16_3",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 36 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","9","n × (n − 1) ÷ 2 = 36 → n = 9."],
+    ["g16_4",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 153 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","18","n × (n − 1) ÷ 2 = 153 → n = 18."],
+    ["g16_5",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 91 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","14","n × (n − 1) ÷ 2 = 91 → n = 14."],
+    ["g16_6",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 55 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","11","n × (n − 1) ÷ 2 = 55 → n = 11."],
+    ["g16_7",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 351 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","27","n × (n − 1) ÷ 2 = 351 → n = 27."],
+    ["g16_8",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 435 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","30","n × (n − 1) ÷ 2 = 435 → n = 30."],
+    ["g16_9",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 15 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","6","n × (n − 1) ÷ 2 = 15 → n = 6."],
+    ["g16_10",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 406 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","29","n × (n − 1) ÷ 2 = 406 → n = 29."],
+    ["g16_11",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 105 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","15","n × (n − 1) ÷ 2 = 105 → n = 15."],
+    ["g16_12",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 66 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","12","n × (n − 1) ÷ 2 = 66 → n = 12."],
+    ["g16_13",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 28 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","8","n × (n − 1) ÷ 2 = 28 → n = 8."],
+    ["g16_14",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 171 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","19","n × (n − 1) ÷ 2 = 171 → n = 19."],
+    ["g16_15",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 190 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","20","n × (n − 1) ÷ 2 = 190 → n = 20."],
+    ["g16_16",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 210 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","21","n × (n − 1) ÷ 2 = 210 → n = 21."],
+    ["g16_17",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 231 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","22","n × (n − 1) ÷ 2 = 231 → n = 22."],
+    ["g16_18",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 276 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","24","n × (n − 1) ÷ 2 = 276 → n = 24."],
+    ["g16_19",8,"Hisob","Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami 300 ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?","25","n × (n − 1) ÷ 2 = 300 → n = 25."],
+    ["g17_0",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 48 ta transport va 136 ta g'ildirak. Nechta mashina bor?","20","Hammasi mototsikl bo'lsa 96 g'ildirak bo'lardi; ortiqcha 40 g'ildirak ÷ 2 = 20."],
+    ["g17_1",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 34 ta bosh va 110 ta oyoq. Nechta quyon bor?","21","Quyonlar 21 ta, tovuqlar 13 ta."],
+    ["g17_3",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 23 ta bosh va 58 ta oyoq. Nechta quyon bor?","6","Quyonlar 6 ta, tovuqlar 17 ta."],
+    ["g17_4",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 27 ta transport va 98 ta g'ildirak. Nechta mashina bor?","22","Hammasi mototsikl bo'lsa 54 g'ildirak bo'lardi; ortiqcha 44 g'ildirak ÷ 2 = 22."],
+    ["g17_5",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 24 ta transport va 82 ta g'ildirak. Nechta mashina bor?","17","Hammasi mototsikl bo'lsa 48 g'ildirak bo'lardi; ortiqcha 34 g'ildirak ÷ 2 = 17."],
+    ["g17_6",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 26 ta bosh va 88 ta oyoq. Nechta quyon bor?","18","Quyonlar 18 ta, tovuqlar 8 ta."],
+    ["g17_7",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 38 ta bosh va 126 ta oyoq. Nechta quyon bor?","25","Quyonlar 25 ta, tovuqlar 13 ta."],
+    ["g17_8",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 17 ta transport va 46 ta g'ildirak. Nechta mashina bor?","6","Hammasi mototsikl bo'lsa 34 g'ildirak bo'lardi; ortiqcha 12 g'ildirak ÷ 2 = 6."],
+    ["g17_10",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 40 ta bosh va 120 ta oyoq. Nechta quyon bor?","20","Quyonlar 20 ta, tovuqlar 20 ta."],
+    ["g17_12",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 15 ta transport va 52 ta g'ildirak. Nechta mashina bor?","11","Hammasi mototsikl bo'lsa 30 g'ildirak bo'lardi; ortiqcha 22 g'ildirak ÷ 2 = 11."],
+    ["g17_14",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 22 ta transport va 54 ta g'ildirak. Nechta mashina bor?","5","Hammasi mototsikl bo'lsa 44 g'ildirak bo'lardi; ortiqcha 10 g'ildirak ÷ 2 = 5."],
+    ["g17_15",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 16 ta bosh va 58 ta oyoq. Nechta quyon bor?","13","Quyonlar 13 ta, tovuqlar 3 ta."],
+    ["g17_16",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 11 ta bosh va 36 ta oyoq. Nechta quyon bor?","7","Quyonlar 7 ta, tovuqlar 4 ta."],
+    ["g17_17",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 41 ta bosh va 122 ta oyoq. Nechta quyon bor?","20","Quyonlar 20 ta, tovuqlar 21 ta."],
+    ["g17_18",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 26 ta transport va 98 ta g'ildirak. Nechta mashina bor?","23","Hammasi mototsikl bo'lsa 52 g'ildirak bo'lardi; ortiqcha 46 g'ildirak ÷ 2 = 23."],
+    ["g17_19",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 18 ta bosh va 60 ta oyoq. Nechta quyon bor?","12","Quyonlar 12 ta, tovuqlar 6 ta."],
+    ["g17_22",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 38 ta bosh va 124 ta oyoq. Nechta quyon bor?","24","Quyonlar 24 ta, tovuqlar 14 ta."],
+    ["g17_23",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 23 ta transport va 50 ta g'ildirak. Nechta mashina bor?","2","Hammasi mototsikl bo'lsa 46 g'ildirak bo'lardi; ortiqcha 4 g'ildirak ÷ 2 = 2."],
+    ["g17_24",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 22 ta transport va 62 ta g'ildirak. Nechta mashina bor?","9","Hammasi mototsikl bo'lsa 44 g'ildirak bo'lardi; ortiqcha 18 g'ildirak ÷ 2 = 9."],
+    ["g17_25",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 33 ta transport va 86 ta g'ildirak. Nechta mashina bor?","10","Hammasi mototsikl bo'lsa 66 g'ildirak bo'lardi; ortiqcha 20 g'ildirak ÷ 2 = 10."],
+    ["g17_26",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 45 ta bosh va 128 ta oyoq. Nechta quyon bor?","19","Quyonlar 19 ta, tovuqlar 26 ta."],
+    ["g17_27",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 29 ta bosh va 72 ta oyoq. Nechta quyon bor?","7","Quyonlar 7 ta, tovuqlar 22 ta."],
+    ["g17_28",6,"Hisob","Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami 37 ta transport va 94 ta g'ildirak. Nechta mashina bor?","10","Hammasi mototsikl bo'lsa 74 g'ildirak bo'lardi; ortiqcha 20 g'ildirak ÷ 2 = 10."],
+    ["g17_30",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 36 ta bosh va 96 ta oyoq. Nechta quyon bor?","12","Quyonlar 12 ta, tovuqlar 24 ta."],
+    ["g17_31",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 28 ta bosh va 92 ta oyoq. Nechta quyon bor?","18","Quyonlar 18 ta, tovuqlar 10 ta."],
+    ["g17_33",6,"Hisob","Hovlida tovuqlar va quyonlar bor: jami 33 ta bosh va 100 ta oyoq. Nechta quyon bor?","17","Quyonlar 17 ta, tovuqlar 16 ta."],
+    ["g19_0",6,"Hisob","Chegirmada 10% arzonlashgan kurtka 234 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","260000","234 000 ÷ 0.9 = 260 000."],
+    ["g19_1",6,"Hisob","Chegirmada 10% arzonlashgan kurtka 315 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","350000","315 000 ÷ 0.9 = 350 000."],
+    ["g19_2",6,"Hisob","Chegirmada 60% arzonlashgan kurtka 128 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","320000","128 000 ÷ 0.4 = 320 000."],
+    ["g19_3",6,"Hisob","Chegirmada 60% arzonlashgan kurtka 104 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","260000","104 000 ÷ 0.4 = 260 000."],
+    ["g19_4",5,"Hisob","Qaysi sonning 15% i 27 ga teng?","180","27 ÷ 15 × 100 = 180."],
+    ["g19_5",7,"Hisob","Velosiped narxi 50 000 so'm edi. Avval narx 10% ga oshirildi, keyin yangi narx 10% ga tushirildi. Hozirgi narx necha so'm?","49500","50 000 × 1.1 × 0.9 = 49 500. Narx boshlang'ichidan pastroq!"],
+    ["g19_6",7,"Hisob","Telefon narxi 200 000 so'm edi. Avval narx 20% ga oshirildi, keyin yangi narx 20% ga tushirildi. Hozirgi narx necha so'm?","192000","200 000 × 1.2 × 0.8 = 192 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_7",5,"Hisob","Qaysi sonning 40% i 16 ga teng?","40","16 ÷ 40 × 100 = 40."],
+    ["g19_8",5,"Hisob","Qaysi sonning 30% i 213 ga teng?","710","213 ÷ 30 × 100 = 710."],
+    ["g19_9",7,"Hisob","Ko'ylak narxi 200 000 so'm edi. Avval narx 20% ga oshirildi, keyin yangi narx 20% ga tushirildi. Hozirgi narx necha so'm?","192000","200 000 × 1.2 × 0.8 = 192 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_10",6,"Hisob","Chegirmada 50% arzonlashgan kurtka 50 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","100000","50 000 ÷ 0.5 = 100 000."],
+    ["g19_11",6,"Hisob","Chegirmada 20% arzonlashgan kurtka 224 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","280000","224 000 ÷ 0.8 = 280 000."],
+    ["g19_12",6,"Hisob","Chegirmada 50% arzonlashgan kurtka 115 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","230000","115 000 ÷ 0.5 = 230 000."],
+    ["g19_13",6,"Hisob","Chegirmada 50% arzonlashgan kurtka 130 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","260000","130 000 ÷ 0.5 = 260 000."],
+    ["g19_14",7,"Hisob","Velosiped narxi 100 000 so'm edi. Avval narx 40% ga oshirildi, keyin yangi narx 40% ga tushirildi. Hozirgi narx necha so'm?","84000","100 000 × 1.4 × 0.6 = 84 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_15",6,"Hisob","Chegirmada 40% arzonlashgan kurtka 348 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","580000","348 000 ÷ 0.6 = 580 000."],
+    ["g19_16",6,"Hisob","Chegirmada 30% arzonlashgan kurtka 406 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","580000","406 000 ÷ 0.7 = 580 000."],
+    ["g19_17",5,"Hisob","Qaysi sonning 75% i 45 ga teng?","60","45 ÷ 75 × 100 = 60."],
+    ["g19_18",7,"Hisob","Velosiped narxi 800 000 so'm edi. Avval narx 40% ga oshirildi, keyin yangi narx 40% ga tushirildi. Hozirgi narx necha so'm?","672000","800 000 × 1.4 × 0.6 = 672 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_19",7,"Hisob","Velosiped narxi 200 000 so'm edi. Avval narx 30% ga oshirildi, keyin yangi narx 30% ga tushirildi. Hozirgi narx necha so'm?","182000","200 000 × 1.3 × 0.7 = 182 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_20",7,"Hisob","Velosiped narxi 100 000 so'm edi. Avval narx 10% ga oshirildi, keyin yangi narx 10% ga tushirildi. Hozirgi narx necha so'm?","99000","100 000 × 1.1 × 0.9 = 99 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_21",6,"Hisob","Chegirmada 75% arzonlashgan kurtka 110 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","440000","110 000 ÷ 0.25 = 440 000."],
+    ["g19_22",5,"Hisob","Qaysi sonning 15% i 3 ga teng?","20","3 ÷ 15 × 100 = 20."],
+    ["g19_23",7,"Hisob","Velosiped narxi 200 000 so'm edi. Avval narx 20% ga oshirildi, keyin yangi narx 20% ga tushirildi. Hozirgi narx necha so'm?","192000","200 000 × 1.2 × 0.8 = 192 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_24",7,"Hisob","Soat narxi 50 000 so'm edi. Avval narx 40% ga oshirildi, keyin yangi narx 40% ga tushirildi. Hozirgi narx necha so'm?","42000","50 000 × 1.4 × 0.6 = 42 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_25",7,"Hisob","Velosiped narxi 800 000 so'm edi. Avval narx 50% ga oshirildi, keyin yangi narx 50% ga tushirildi. Hozirgi narx necha so'm?","600000","800 000 × 1.5 × 0.5 = 600 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_26",7,"Hisob","Telefon narxi 100 000 so'm edi. Avval narx 30% ga oshirildi, keyin yangi narx 30% ga tushirildi. Hozirgi narx necha so'm?","91000","100 000 × 1.3 × 0.7 = 91 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_27",7,"Hisob","Telefon narxi 100 000 so'm edi. Avval narx 25% ga oshirildi, keyin yangi narx 25% ga tushirildi. Hozirgi narx necha so'm?","93750","100 000 × 1.25 × 0.75 = 93 750. Narx boshlang'ichidan pastroq!"],
+    ["g19_28",6,"Hisob","Chegirmada 30% arzonlashgan kurtka 14 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","20000","14 000 ÷ 0.7 = 20 000."],
+    ["g19_29",5,"Hisob","Qaysi sonning 15% i 21 ga teng?","140","21 ÷ 15 × 100 = 140."],
+    ["g19_30",6,"Hisob","Chegirmada 20% arzonlashgan kurtka 296 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","370000","296 000 ÷ 0.8 = 370 000."],
+    ["g19_31",5,"Hisob","Qaysi sonning 40% i 188 ga teng?","470","188 ÷ 40 × 100 = 470."],
+    ["g19_32",6,"Hisob","Chegirmada 60% arzonlashgan kurtka 84 000 so'm turadi. Chegirmagacha uning narxi necha so'm edi?","210000","84 000 ÷ 0.4 = 210 000."],
+    ["g19_33",7,"Hisob","Telefon narxi 500 000 so'm edi. Avval narx 20% ga oshirildi, keyin yangi narx 20% ga tushirildi. Hozirgi narx necha so'm?","480000","500 000 × 1.2 × 0.8 = 480 000. Narx boshlang'ichidan pastroq!"],
+    ["g19_34",5,"Hisob","Qaysi sonning 30% i 240 ga teng?","800","240 ÷ 30 × 100 = 800."],
+    ["g20_0",8,"Hisob","Uzunligi 119 m bo'lgan poyezd yo'l chetidagi ustun yonidan 7 soniyada o'tadi. Shu tezlikda u uzunligi 221 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","20","Tezlik 17 m/s. Bosib o'tiladigan yo'l: 119 + 221 = 340 m."],
+    ["g20_1",8,"Hisob","Uzunligi 252 m bo'lgan poyezd yo'l chetidagi ustun yonidan 12 soniyada o'tadi. Shu tezlikda u uzunligi 630 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","42","Tezlik 21 m/s. Bosib o'tiladigan yo'l: 252 + 630 = 882 m."],
+    ["g20_2",8,"Hisob","Uzunligi 105 m bo'lgan poyezd yo'l chetidagi ustun yonidan 5 soniyada o'tadi. Shu tezlikda u uzunligi 567 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","32","Tezlik 21 m/s. Bosib o'tiladigan yo'l: 105 + 567 = 672 m."],
+    ["g20_3",8,"Hisob","Uzunligi 169 m bo'lgan poyezd yo'l chetidagi ustun yonidan 13 soniyada o'tadi. Shu tezlikda u uzunligi 130 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","23","Tezlik 13 m/s. Bosib o'tiladigan yo'l: 169 + 130 = 299 m."],
+    ["g20_4",8,"Hisob","Uzunligi 125 m bo'lgan poyezd yo'l chetidagi ustun yonidan 5 soniyada o'tadi. Shu tezlikda u uzunligi 650 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","31","Tezlik 25 m/s. Bosib o'tiladigan yo'l: 125 + 650 = 775 m."],
+    ["g20_5",8,"Hisob","Uzunligi 192 m bo'lgan poyezd yo'l chetidagi ustun yonidan 16 soniyada o'tadi. Shu tezlikda u uzunligi 48 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","20","Tezlik 12 m/s. Bosib o'tiladigan yo'l: 192 + 48 = 240 m."],
+    ["g20_6",8,"Hisob","Uzunligi 210 m bo'lgan poyezd yo'l chetidagi ustun yonidan 7 soniyada o'tadi. Shu tezlikda u uzunligi 480 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","23","Tezlik 30 m/s. Bosib o'tiladigan yo'l: 210 + 480 = 690 m."],
+    ["g20_7",8,"Hisob","Uzunligi 253 m bo'lgan poyezd yo'l chetidagi ustun yonidan 11 soniyada o'tadi. Shu tezlikda u uzunligi 506 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","33","Tezlik 23 m/s. Bosib o'tiladigan yo'l: 253 + 506 = 759 m."],
+    ["g20_8",8,"Hisob","Uzunligi 290 m bo'lgan poyezd yo'l chetidagi ustun yonidan 10 soniyada o'tadi. Shu tezlikda u uzunligi 174 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","16","Tezlik 29 m/s. Bosib o'tiladigan yo'l: 290 + 174 = 464 m."],
+    ["g20_9",8,"Hisob","Uzunligi 494 m bo'lgan poyezd yo'l chetidagi ustun yonidan 19 soniyada o'tadi. Shu tezlikda u uzunligi 572 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","41","Tezlik 26 m/s. Bosib o'tiladigan yo'l: 494 + 572 = 1066 m."],
+    ["g20_10",8,"Hisob","Uzunligi 306 m bo'lgan poyezd yo'l chetidagi ustun yonidan 17 soniyada o'tadi. Shu tezlikda u uzunligi 126 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","24","Tezlik 18 m/s. Bosib o'tiladigan yo'l: 306 + 126 = 432 m."],
+    ["g20_11",8,"Hisob","Uzunligi 340 m bo'lgan poyezd yo'l chetidagi ustun yonidan 17 soniyada o'tadi. Shu tezlikda u uzunligi 120 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","23","Tezlik 20 m/s. Bosib o'tiladigan yo'l: 340 + 120 = 460 m."],
+    ["g20_12",8,"Hisob","Uzunligi 105 m bo'lgan poyezd yo'l chetidagi ustun yonidan 5 soniyada o'tadi. Shu tezlikda u uzunligi 294 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","19","Tezlik 21 m/s. Bosib o'tiladigan yo'l: 105 + 294 = 399 m."],
+    ["g20_13",8,"Hisob","Uzunligi 396 m bo'lgan poyezd yo'l chetidagi ustun yonidan 18 soniyada o'tadi. Shu tezlikda u uzunligi 308 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","32","Tezlik 22 m/s. Bosib o'tiladigan yo'l: 396 + 308 = 704 m."],
+    ["g20_14",8,"Hisob","Uzunligi 180 m bo'lgan poyezd yo'l chetidagi ustun yonidan 10 soniyada o'tadi. Shu tezlikda u uzunligi 234 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","23","Tezlik 18 m/s. Bosib o'tiladigan yo'l: 180 + 234 = 414 m."],
+    ["g20_15",8,"Hisob","Uzunligi 200 m bo'lgan poyezd yo'l chetidagi ustun yonidan 10 soniyada o'tadi. Shu tezlikda u uzunligi 420 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","31","Tezlik 20 m/s. Bosib o'tiladigan yo'l: 200 + 420 = 620 m."],
+    ["g20_16",8,"Hisob","Uzunligi 510 m bo'lgan poyezd yo'l chetidagi ustun yonidan 17 soniyada o'tadi. Shu tezlikda u uzunligi 900 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","47","Tezlik 30 m/s. Bosib o'tiladigan yo'l: 510 + 900 = 1410 m."],
+    ["g20_17",8,"Hisob","Uzunligi 261 m bo'lgan poyezd yo'l chetidagi ustun yonidan 9 soniyada o'tadi. Shu tezlikda u uzunligi 145 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","14","Tezlik 29 m/s. Bosib o'tiladigan yo'l: 261 + 145 = 406 m."],
+    ["g20_18",8,"Hisob","Uzunligi 121 m bo'lgan poyezd yo'l chetidagi ustun yonidan 11 soniyada o'tadi. Shu tezlikda u uzunligi 242 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","33","Tezlik 11 m/s. Bosib o'tiladigan yo'l: 121 + 242 = 363 m."],
+    ["g20_19",8,"Hisob","Uzunligi 266 m bo'lgan poyezd yo'l chetidagi ustun yonidan 19 soniyada o'tadi. Shu tezlikda u uzunligi 266 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","38","Tezlik 14 m/s. Bosib o'tiladigan yo'l: 266 + 266 = 532 m."],
+    ["g20_20",8,"Hisob","Uzunligi 150 m bo'lgan poyezd yo'l chetidagi ustun yonidan 6 soniyada o'tadi. Shu tezlikda u uzunligi 450 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","24","Tezlik 25 m/s. Bosib o'tiladigan yo'l: 150 + 450 = 600 m."],
+    ["g20_21",8,"Hisob","Uzunligi 182 m bo'lgan poyezd yo'l chetidagi ustun yonidan 13 soniyada o'tadi. Shu tezlikda u uzunligi 112 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","21","Tezlik 14 m/s. Bosib o'tiladigan yo'l: 182 + 112 = 294 m."],
+    ["g20_22",8,"Hisob","Uzunligi 120 m bo'lgan poyezd yo'l chetidagi ustun yonidan 5 soniyada o'tadi. Shu tezlikda u uzunligi 648 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","32","Tezlik 24 m/s. Bosib o'tiladigan yo'l: 120 + 648 = 768 m."],
+    ["g20_23",8,"Hisob","Uzunligi 169 m bo'lgan poyezd yo'l chetidagi ustun yonidan 13 soniyada o'tadi. Shu tezlikda u uzunligi 312 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","37","Tezlik 13 m/s. Bosib o'tiladigan yo'l: 169 + 312 = 481 m."],
+    ["g20_24",8,"Hisob","Uzunligi 261 m bo'lgan poyezd yo'l chetidagi ustun yonidan 9 soniyada o'tadi. Shu tezlikda u uzunligi 638 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","31","Tezlik 29 m/s. Bosib o'tiladigan yo'l: 261 + 638 = 899 m."],
+    ["g20_25",8,"Hisob","Uzunligi 464 m bo'lgan poyezd yo'l chetidagi ustun yonidan 16 soniyada o'tadi. Shu tezlikda u uzunligi 667 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","39","Tezlik 29 m/s. Bosib o'tiladigan yo'l: 464 + 667 = 1131 m."],
+    ["g20_26",8,"Hisob","Uzunligi 308 m bo'lgan poyezd yo'l chetidagi ustun yonidan 14 soniyada o'tadi. Shu tezlikda u uzunligi 176 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","22","Tezlik 22 m/s. Bosib o'tiladigan yo'l: 308 + 176 = 484 m."],
+    ["g20_27",8,"Hisob","Uzunligi 522 m bo'lgan poyezd yo'l chetidagi ustun yonidan 18 soniyada o'tadi. Shu tezlikda u uzunligi 725 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","43","Tezlik 29 m/s. Bosib o'tiladigan yo'l: 522 + 725 = 1247 m."],
+    ["g20_28",8,"Hisob","Uzunligi 238 m bo'lgan poyezd yo'l chetidagi ustun yonidan 17 soniyada o'tadi. Shu tezlikda u uzunligi 294 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","38","Tezlik 14 m/s. Bosib o'tiladigan yo'l: 238 + 294 = 532 m."],
+    ["g20_29",8,"Hisob","Uzunligi 285 m bo'lgan poyezd yo'l chetidagi ustun yonidan 15 soniyada o'tadi. Shu tezlikda u uzunligi 475 m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?","40","Tezlik 19 m/s. Bosib o'tiladigan yo'l: 285 + 475 = 760 m."],
+    ["g21_0",7,"IQ","Qonuniyatni toping:\n9 ● 6 = 69\n2 ● 2 = 8\n8 ● 6 = 62\n3 ● 5 = ?","23","Qoida: a × b + a + b."],
+    ["g21_1",7,"IQ","Qonuniyatni toping:\n2 ⊕ 8 = 12\n9 ⊕ 7 = 88\n8 ⊕ 2 = 66\n5 ⊕ 4 = ?","29","Qoida: a² + b."],
+    ["g21_3",8,"IQ","Qonuniyatni toping:\n3 ▲ 5 = 40\n8 ▲ 6 = 84\n5 ▲ 7 = 84\n5 ▲ 8 = ?","104","Qoida: (a + b) × b."],
+    ["g21_4",7,"IQ","Qonuniyatni toping:\n6 ● 6 = 72\n8 ● 5 = 89\n6 ● 5 = 61\n6 ● 7 = ?","85","Qoida: a² + b²."],
+    ["g21_5",8,"IQ","Qonuniyatni toping:\n7 ◆ 5 = 44\n3 ◆ 6 = 3\n9 ◆ 8 = 73\n5 ◆ 8 = ?","17","Qoida: a² − b."],
+    ["g21_6",7,"IQ","Qonuniyatni toping:\n8 ⊕ 4 = 44\n7 ⊕ 4 = 39\n4 ⊕ 7 = 39\n8 ⊕ 1 = ?","17","Qoida: a × b + a + b."],
+    ["g21_7",8,"IQ","Qonuniyatni toping:\n7 ★ 6 = 13\n9 ★ 5 = 56\n9 ★ 2 = 77\n5 ★ 2 = ?","21","Qoida: (a + b) × (a − b)."],
+    ["g21_8",8,"IQ","Qonuniyatni toping:\n9 ● 6 = 45\n9 ● 5 = 56\n4 ● 3 = 7\n3 ● 1 = ?","8","Qoida: (a + b) × (a − b)."],
+    ["g21_9",7,"IQ","Qonuniyatni toping:\n9 ◆ 1 = -1\n6 ◆ 2 = 4\n3 ◆ 6 = 9\n4 ◆ 4 = ?","8","Qoida: a × b − a − b."],
+    ["g21_10",8,"IQ","Qonuniyatni toping:\n8 ◆ 4 = 60\n3 ◆ 8 = 1\n4 ◆ 6 = 10\n4 ◆ 1 = ?","15","Qoida: a² − b."],
+    ["g21_13",7,"IQ","Qonuniyatni toping:\n3 ▲ 1 = 6\n5 ▲ 6 = 60\n6 ▲ 3 = 36\n3 ▲ 5 = ?","30","Qoida: 2 × a × b."],
+    ["g21_14",7,"IQ","Qonuniyatni toping:\n4 ● 2 = 36\n6 ● 3 = 81\n7 ● 3 = 100\n5 ● 8 = ?","169","Qoida: (a + b)²."],
+    ["g21_15",8,"IQ","Qonuniyatni toping:\n8 ⊕ 6 = 28\n7 ⊕ 5 = 24\n9 ⊕ 3 = 72\n4 ⊕ 2 = ?","12","Qoida: (a + b) × (a − b)."],
+    ["g21_16",7,"IQ","Qonuniyatni toping:\n4 ▲ 3 = 17\n2 ▲ 4 = 16\n4 ▲ 7 = 29\n3 ▲ 4 = ?","18","Qoida: 2a + 3b."],
+    ["g21_17",8,"IQ","Qonuniyatni toping:\n8 ⊕ 8 = 128\n4 ⊕ 2 = 12\n3 ⊕ 4 = 28\n8 ⊕ 4 = ?","48","Qoida: (a + b) × b."],
+    ["g21_18",7,"IQ","Qonuniyatni toping:\n9 ◆ 5 = 106\n7 ◆ 4 = 65\n2 ◆ 4 = 20\n2 ◆ 1 = ?","5","Qoida: a² + b²."],
+    ["g21_19",7,"IQ","Qonuniyatni toping:\n2 ◆ 6 = 4\n2 ◆ 8 = 6\n2 ◆ 5 = 3\n3 ◆ 3 = ?","3","Qoida: a × b − a − b."],
+    ["g21_20",7,"IQ","Qonuniyatni toping:\n6 ⊕ 1 = 15\n4 ⊕ 5 = 23\n3 ⊕ 2 = 12\n2 ⊕ 7 = ?","25","Qoida: 2a + 3b."],
+    ["g21_21",7,"IQ","Qonuniyatni toping:\n8 ▲ 8 = 72\n6 ▲ 4 = 40\n6 ▲ 3 = 39\n8 ▲ 1 = ?","65","Qoida: a² + b."],
+    ["g21_24",8,"IQ","Qonuniyatni toping:\n6 ▲ 8 = 112\n8 ▲ 1 = 9\n4 ▲ 5 = 45\n7 ▲ 3 = ?","30","Qoida: (a + b) × b."],
+    ["g21_26",7,"IQ","Qonuniyatni toping:\n9 ● 3 = 36\n8 ● 8 = 72\n2 ● 8 = 18\n7 ● 1 = ?","14","Qoida: a × (b + 1)."],
+    ["g21_27",8,"IQ","Qonuniyatni toping:\n6 ⊕ 8 = 28\n2 ⊕ 4 = 0\n4 ⊕ 8 = 8\n9 ⊕ 1 = ?","80","Qoida: a² − b."],
+    ["g21_28",8,"IQ","Qonuniyatni toping:\n2 ★ 1 = 3\n9 ★ 6 = 90\n8 ★ 3 = 33\n4 ★ 2 = ?","12","Qoida: (a + b) × b."],
+    ["g21_29",7,"IQ","Qonuniyatni toping:\n5 ◆ 4 = 25\n2 ◆ 6 = 14\n6 ◆ 6 = 42\n3 ◆ 5 = ?","18","Qoida: a × (b + 1)."],
+    ["g21_32",7,"IQ","Qonuniyatni toping:\n5 ⊕ 4 = 41\n8 ⊕ 1 = 65\n7 ⊕ 8 = 113\n5 ⊕ 5 = ?","50","Qoida: a² + b²."],
+    ["g21_33",7,"IQ","Qonuniyatni toping:\n6 ◆ 4 = 48\n3 ◆ 1 = 6\n8 ◆ 1 = 16\n6 ◆ 7 = ?","84","Qoida: 2 × a × b."],
+    ["g21_34",7,"IQ","Qonuniyatni toping:\n5 ⊕ 4 = 40\n4 ⊕ 7 = 56\n3 ⊕ 3 = 18\n6 ⊕ 1 = ?","12","Qoida: 2 × a × b."],
+    ["g21_36",7,"IQ","Qonuniyatni toping:\n2 ★ 6 = 24\n5 ★ 6 = 60\n8 ★ 2 = 32\n5 ★ 4 = ?","40","Qoida: 2 × a × b."],
+    ["g21_38",8,"IQ","Qonuniyatni toping:\n7 ▲ 4 = 33\n9 ▲ 3 = 72\n7 ▲ 5 = 24\n5 ▲ 1 = ?","24","Qoida: (a + b) × (a − b)."],
+    ["g21_39",7,"IQ","Qonuniyatni toping:\n7 ▲ 2 = 5\n8 ▲ 5 = 27\n8 ▲ 1 = -1\n9 ▲ 1 = ?","-1","Qoida: a × b − a − b."],
+    ["g21_40",7,"IQ","Qonuniyatni toping:\n6 ▲ 5 = 121\n9 ▲ 6 = 225\n5 ▲ 8 = 169\n4 ▲ 8 = ?","144","Qoida: (a + b)²."],
+    ["g21_41",7,"IQ","Qonuniyatni toping:\n9 ◆ 7 = 47\n4 ◆ 3 = 5\n6 ◆ 4 = 14\n5 ◆ 1 = ?","-1","Qoida: a × b − a − b."],
+    ["g21_45",7,"IQ","Qonuniyatni toping:\n3 ⊕ 2 = 9\n9 ⊕ 1 = 18\n7 ⊕ 5 = 42\n4 ⊕ 3 = ?","16","Qoida: a × (b + 1)."],
+    ["g21_46",8,"IQ","Qonuniyatni toping:\n8 ▲ 4 = 48\n6 ▲ 7 = 91\n9 ▲ 1 = 10\n3 ▲ 3 = ?","18","Qoida: (a + b) × b."],
+    ["g21_47",7,"IQ","Qonuniyatni toping:\n6 ◆ 1 = 49\n3 ◆ 5 = 64\n9 ◆ 7 = 256\n7 ◆ 2 = ?","81","Qoida: (a + b)²."],
+    ["g21_48",7,"IQ","Qonuniyatni toping:\n8 ● 5 = 31\n3 ● 7 = 27\n9 ● 2 = 24\n5 ● 3 = ?","19","Qoida: 2a + 3b."],
+    ["g21_49",7,"IQ","Qonuniyatni toping:\n7 ▲ 2 = 53\n3 ▲ 3 = 18\n6 ▲ 3 = 45\n6 ▲ 4 = ?","52","Qoida: a² + b²."],
+    ["g21_51",7,"IQ","Qonuniyatni toping:\n5 ▲ 6 = 60\n2 ▲ 6 = 24\n3 ▲ 4 = 24\n5 ▲ 2 = ?","20","Qoida: 2 × a × b."],
+    ["g21_53",7,"IQ","Qonuniyatni toping:\n6 ● 4 = 100\n8 ● 8 = 256\n6 ● 2 = 64\n5 ● 7 = ?","144","Qoida: (a + b)²."],
+    ["g21_54",7,"IQ","Qonuniyatni toping:\n7 ⊕ 8 = 63\n4 ⊕ 2 = 12\n2 ⊕ 2 = 6\n4 ⊕ 5 = ?","24","Qoida: a × (b + 1)."],
+    ["g21_58",7,"IQ","Qonuniyatni toping:\n9 ▲ 4 = 30\n4 ▲ 8 = 32\n2 ▲ 8 = 28\n8 ▲ 7 = ?","37","Qoida: 2a + 3b."],
+    ["g21_59",8,"IQ","Qonuniyatni toping:\n4 ⊕ 1 = 5\n3 ⊕ 5 = 40\n9 ⊕ 5 = 70\n2 ⊕ 8 = ?","80","Qoida: (a + b) × b."],
+    ["g22_0",7,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n3 → 3\n8 → 48\n7 → 35\n5 → ?","15","Qoida: x² − 2x."],
+    ["g22_1",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n5 → 30\n11 → 132\n10 → 110\n3 → ?","12","Qoida: x × (x + 1)."],
+    ["g22_2",5,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n9 → 33\n10 → 37\n2 → 5\n11 → ?","41","Qoida: 4x − 3."],
+    ["g22_3",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n2 → 8\n10 → 200\n4 → 32\n7 → ?","98","Qoida: 2x²."],
+    ["g22_4",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n2 → 6\n11 → 132\n7 → 56\n10 → ?","110","Qoida: x × (x + 1)."],
+    ["g22_5",5,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n4 → 13\n8 → 29\n3 → 9\n6 → ?","21","Qoida: 4x − 3."],
+    ["g22_6",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n4 → 25\n10 → 121\n3 → 16\n2 → ?","9","Qoida: (x + 1)²."],
+    ["g22_7",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n2 → 8\n10 → 200\n6 → 72\n11 → ?","242","Qoida: 2x²."],
+    ["g22_8",8,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n2 → 16\n4 → 24\n5 → 25\n9 → ?","9","Qoida: 10x − x²."],
+    ["g22_9",5,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n8 → 29\n3 → 9\n4 → 13\n11 → ?","41","Qoida: 4x − 3."],
+    ["g22_10",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n5 → 50\n7 → 98\n10 → 200\n11 → ?","242","Qoida: 2x²."],
+    ["g22_11",7,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n11 → 133\n5 → 31\n4 → 21\n9 → ?","91","Qoida: x² + x + 1."],
+    ["g22_12",5,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n3 → 9\n10 → 37\n5 → 17\n9 → ?","33","Qoida: 4x − 3."],
+    ["g22_13",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n4 → 32\n6 → 72\n7 → 98\n5 → ?","50","Qoida: 2x²."],
+    ["g22_14",5,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n4 → 17\n7 → 50\n5 → 26\n6 → ?","37","Qoida: x² + 1."],
+    ["g22_15",7,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n10 → 80\n11 → 99\n5 → 15\n2 → ?","0","Qoida: x² − 2x."],
+    ["g22_16",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n4 → 20\n9 → 90\n5 → 30\n6 → ?","42","Qoida: x × (x + 1)."],
+    ["g22_17",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n3 → 27\n9 → 729\n7 → 343\n4 → ?","64","Qoida: x³."],
+    ["g22_18",4,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n4 → 11\n2 → 7\n5 → 13\n8 → ?","19","Qoida: 2x + 3."],
+    ["g22_19",4,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n11 → 32\n9 → 26\n3 → 8\n6 → ?","17","Qoida: 3x − 1."],
+    ["g22_20",4,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n7 → 17\n6 → 15\n4 → 11\n11 → ?","25","Qoida: 2x + 3."],
+    ["g22_21",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n8 → 512\n2 → 8\n4 → 64\n11 → ?","1331","Qoida: x³."],
+    ["g22_22",4,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n6 → 17\n10 → 29\n7 → 20\n4 → ?","11","Qoida: 3x − 1."],
+    ["g22_23",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n6 → 42\n9 → 90\n11 → 132\n3 → ?","12","Qoida: x × (x + 1)."],
+    ["g22_24",5,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n10 → 37\n9 → 33\n8 → 29\n11 → ?","41","Qoida: 4x − 3."],
+    ["g22_25",8,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n11 → 1320\n3 → 24\n7 → 336\n5 → ?","120","Qoida: x³ − x."],
+    ["g22_26",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n11 → 1331\n7 → 343\n3 → 27\n5 → ?","125","Qoida: x³."],
+    ["g22_27",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n2 → 8\n11 → 1331\n5 → 125\n10 → ?","1000","Qoida: x³."],
+    ["g22_28",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n11 → 242\n10 → 200\n3 → 18\n4 → ?","32","Qoida: 2x²."],
+    ["g22_29",8,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n2 → 16\n5 → 25\n7 → 21\n3 → ?","21","Qoida: 10x − x²."],
+    ["g22_30",5,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n3 → 9\n11 → 41\n10 → 37\n7 → ?","25","Qoida: 4x − 3."],
+    ["g22_31",7,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n2 → 0\n8 → 48\n4 → 8\n7 → ?","35","Qoida: x² − 2x."],
+    ["g22_32",7,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n7 → 57\n5 → 31\n11 → 133\n3 → ?","13","Qoida: x² + x + 1."],
+    ["g22_33",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n9 → 100\n8 → 81\n10 → 121\n3 → ?","16","Qoida: (x + 1)²."],
+    ["g22_34",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n3 → 27\n9 → 729\n2 → 8\n6 → ?","216","Qoida: x³."],
+    ["g22_35",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n9 → 729\n10 → 1000\n7 → 343\n5 → ?","125","Qoida: x³."],
+    ["g22_36",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n4 → 12\n7 → 42\n10 → 90\n8 → ?","56","Qoida: x² − x."],
+    ["g22_37",7,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n8 → 48\n5 → 15\n7 → 35\n3 → ?","3","Qoida: x² − 2x."],
+    ["g22_38",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n3 → 16\n5 → 36\n7 → 64\n9 → ?","100","Qoida: (x + 1)²."],
+    ["g22_39",8,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n9 → 9\n7 → 21\n10 → 0\n3 → ?","21","Qoida: 10x − x²."],
+    ["g22_40",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n3 → 18\n2 → 8\n6 → 72\n8 → ?","128","Qoida: 2x²."],
+    ["g22_41",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n8 → 128\n2 → 8\n4 → 32\n5 → ?","50","Qoida: 2x²."],
+    ["g22_42",8,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n8 → 16\n2 → 16\n5 → 25\n7 → ?","21","Qoida: 10x − x²."],
+    ["g22_43",6,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n2 → 9\n5 → 36\n3 → 16\n9 → ?","100","Qoida: (x + 1)²."],
+    ["g22_44",7,"IQ","Har bir son bitta qoida bo'yicha o'zgaradi:\n9 → 91\n8 → 73\n7 → 57\n4 → ?","21","Qoida: x² + x + 1."],
+    ["g23_14",5,"Mantiq","Bugun juma. 177 kundan keyin haftaning qaysi kuni bo'ladi?","YAKSHANBA","177 = 7 × 25 + 2. Faqat qoldiq 2 muhim."],
+    ["g24_2",7,"Mantiq","Agar kecha seshanba bo'lsa, ertaga haftaning qaysi kuni?","PAYSHANBA","Bugun — chorshanba. Ertaga — payshanba."],
+    ["g26_0",4,"Hisob","Ketma-ket kelgan 3 ta natural sonning yig'indisi 78 ga teng. Ularning eng kichigi qaysi?","25","Sonlar: 25, 26, 27."],
+    ["g26_1",5,"Hisob","Ketma-ket kelgan 4 ta juft sonning yig'indisi 236 ga teng. Ularning eng kattasi qaysi?","62","Sonlar: 56, 58, 60, 62."],
+    ["g26_2",4,"Hisob","Ketma-ket kelgan 5 ta natural sonning yig'indisi 65 ga teng. Ularning eng kichigi qaysi?","11","Sonlar: 11, 12, 13, 14, 15."],
+    ["g26_3",5,"Hisob","Ketma-ket kelgan 3 ta juft sonning yig'indisi 180 ga teng. Ularning eng kichigi qaysi?","58","Sonlar: 58, 60, 62."],
+    ["g26_4",4,"Hisob","Ketma-ket kelgan 3 ta natural sonning yig'indisi 174 ga teng. Ularning eng kattasi qaysi?","59","Sonlar: 57, 58, 59."],
+    ["g26_5",4,"Hisob","Ketma-ket kelgan 4 ta natural sonning yig'indisi 206 ga teng. Ularning eng kattasi qaysi?","53","Sonlar: 50, 51, 52, 53."],
+    ["g26_6",5,"Hisob","Ketma-ket kelgan 3 ta juft sonning yig'indisi 198 ga teng. Ularning eng kichigi qaysi?","64","Sonlar: 64, 66, 68."],
+    ["g26_7",4,"Hisob","Ketma-ket kelgan 5 ta natural sonning yig'indisi 310 ga teng. Ularning eng kattasi qaysi?","64","Sonlar: 60, 61, 62, 63, 64."],
+    ["g26_8",5,"Hisob","Ketma-ket kelgan 4 ta juft sonning yig'indisi 228 ga teng. Ularning eng kichigi qaysi?","54","Sonlar: 54, 56, 58, 60."],
+    ["g26_9",5,"Hisob","Ketma-ket kelgan 5 ta juft sonning yig'indisi 290 ga teng. Ularning eng kattasi qaysi?","62","Sonlar: 54, 56, 58, 60, 62."],
+    ["g26_10",5,"Hisob","Ketma-ket kelgan 4 ta juft sonning yig'indisi 332 ga teng. Ularning eng kattasi qaysi?","86","Sonlar: 80, 82, 84, 86."],
+    ["g26_11",4,"Hisob","Ketma-ket kelgan 3 ta natural sonning yig'indisi 18 ga teng. Ularning eng kichigi qaysi?","5","Sonlar: 5, 6, 7."],
+    ["g26_12",4,"Hisob","Ketma-ket kelgan 5 ta natural sonning yig'indisi 250 ga teng. Ularning eng kichigi qaysi?","48","Sonlar: 48, 49, 50, 51, 52."],
+    ["g26_13",5,"Hisob","Ketma-ket kelgan 3 ta juft sonning yig'indisi 234 ga teng. Ularning eng kattasi qaysi?","80","Sonlar: 76, 78, 80."],
+    ["g26_14",4,"Hisob","Ketma-ket kelgan 5 ta natural sonning yig'indisi 125 ga teng. Ularning eng kattasi qaysi?","27","Sonlar: 23, 24, 25, 26, 27."],
+    ["g26_15",5,"Hisob","Ketma-ket kelgan 5 ta juft sonning yig'indisi 390 ga teng. Ularning eng kichigi qaysi?","74","Sonlar: 74, 76, 78, 80, 82."],
+    ["g26_16",4,"Hisob","Ketma-ket kelgan 3 ta natural sonning yig'indisi 15 ga teng. Ularning eng kattasi qaysi?","6","Sonlar: 4, 5, 6."],
+    ["g26_17",5,"Hisob","Ketma-ket kelgan 5 ta juft sonning yig'indisi 320 ga teng. Ularning eng kattasi qaysi?","68","Sonlar: 60, 62, 64, 66, 68."],
+    ["g26_18",4,"Hisob","Ketma-ket kelgan 4 ta natural sonning yig'indisi 126 ga teng. Ularning eng kattasi qaysi?","33","Sonlar: 30, 31, 32, 33."],
+    ["g26_19",4,"Hisob","Ketma-ket kelgan 3 ta natural sonning yig'indisi 60 ga teng. Ularning eng kichigi qaysi?","19","Sonlar: 19, 20, 21."],
+    ["g26_20",4,"Hisob","Ketma-ket kelgan 5 ta natural sonning yig'indisi 70 ga teng. Ularning eng kattasi qaysi?","16","Sonlar: 12, 13, 14, 15, 16."],
+    ["g26_21",5,"Hisob","Ketma-ket kelgan 3 ta juft sonning yig'indisi 36 ga teng. Ularning eng kichigi qaysi?","10","Sonlar: 10, 12, 14."],
+    ["g26_25",5,"Hisob","Ketma-ket kelgan 4 ta juft sonning yig'indisi 308 ga teng. Ularning eng kichigi qaysi?","74","Sonlar: 74, 76, 78, 80."],
+    ["g26_27",5,"Hisob","Ketma-ket kelgan 5 ta juft sonning yig'indisi 230 ga teng. Ularning eng kattasi qaysi?","50","Sonlar: 42, 44, 46, 48, 50."],
+    ["g29_0",7,"Hisob","Hamyonda faqat 2 000 va 10 000 so'mlik kupyuralar bor: jami 20 dona, umumiy summa 160 000 so'm. 10 000 so'mlik kupyuradan nechta?","15","2 000 × 5 + 10 000 × 15 = 160 000."],
+    ["g29_1",7,"Hisob","Hamyonda faqat 1 000 va 2 000 so'mlik kupyuralar bor: jami 28 dona, umumiy summa 45 000 so'm. 2 000 so'mlik kupyuradan nechta?","17","1 000 × 11 + 2 000 × 17 = 45 000."],
+    ["g29_2",7,"Hisob","Hamyonda faqat 2 000 va 10 000 so'mlik kupyuralar bor: jami 13 dona, umumiy summa 90 000 so'm. 10 000 so'mlik kupyuradan nechta?","8","2 000 × 5 + 10 000 × 8 = 90 000."],
+    ["g29_3",7,"Hisob","Hamyonda faqat 5 000 va 10 000 so'mlik kupyuralar bor: jami 7 dona, umumiy summa 45 000 so'm. 10 000 so'mlik kupyuradan nechta?","2","5 000 × 5 + 10 000 × 2 = 45 000."],
+    ["g29_4",7,"Hisob","Hamyonda faqat 1 000 va 2 000 so'mlik kupyuralar bor: jami 18 dona, umumiy summa 34 000 so'm. 2 000 so'mlik kupyuradan nechta?","16","1 000 × 2 + 2 000 × 16 = 34 000."],
+    ["g29_5",7,"Hisob","Hamyonda faqat 5 000 va 10 000 so'mlik kupyuralar bor: jami 35 dona, umumiy summa 255 000 so'm. 10 000 so'mlik kupyuradan nechta?","16","5 000 × 19 + 10 000 × 16 = 255 000."],
+    ["g29_6",7,"Hisob","Hamyonda faqat 2 000 va 5 000 so'mlik kupyuralar bor: jami 31 dona, umumiy summa 107 000 so'm. 5 000 so'mlik kupyuradan nechta?","15","2 000 × 16 + 5 000 × 15 = 107 000."],
+    ["g29_7",7,"Hisob","Hamyonda faqat 1 000 va 2 000 so'mlik kupyuralar bor: jami 12 dona, umumiy summa 22 000 so'm. 2 000 so'mlik kupyuradan nechta?","10","1 000 × 2 + 2 000 × 10 = 22 000."],
+    ["g29_8",7,"Hisob","Hamyonda faqat 2 000 va 10 000 so'mlik kupyuralar bor: jami 19 dona, umumiy summa 86 000 so'm. 10 000 so'mlik kupyuradan nechta?","6","2 000 × 13 + 10 000 × 6 = 86 000."],
+    ["g29_9",7,"Hisob","Hamyonda faqat 2 000 va 10 000 so'mlik kupyuralar bor: jami 19 dona, umumiy summa 70 000 so'm. 10 000 so'mlik kupyuradan nechta?","4","2 000 × 15 + 10 000 × 4 = 70 000."],
+    ["g29_10",7,"Hisob","Hamyonda faqat 2 000 va 10 000 so'mlik kupyuralar bor: jami 38 dona, umumiy summa 220 000 so'm. 10 000 so'mlik kupyuradan nechta?","18","2 000 × 20 + 10 000 × 18 = 220 000."],
+    ["g29_11",7,"Hisob","Hamyonda faqat 2 000 va 5 000 so'mlik kupyuralar bor: jami 16 dona, umumiy summa 65 000 so'm. 5 000 so'mlik kupyuradan nechta?","11","2 000 × 5 + 5 000 × 11 = 65 000."],
+    ["g29_12",7,"Hisob","Hamyonda faqat 5 000 va 10 000 so'mlik kupyuralar bor: jami 13 dona, umumiy summa 110 000 so'm. 10 000 so'mlik kupyuradan nechta?","9","5 000 × 4 + 10 000 × 9 = 110 000."],
+    ["g29_13",7,"Hisob","Hamyonda faqat 1 000 va 5 000 so'mlik kupyuralar bor: jami 23 dona, umumiy summa 47 000 so'm. 5 000 so'mlik kupyuradan nechta?","6","1 000 × 17 + 5 000 × 6 = 47 000."],
+    ["g29_14",7,"Hisob","Hamyonda faqat 1 000 va 2 000 so'mlik kupyuralar bor: jami 35 dona, umumiy summa 50 000 so'm. 2 000 so'mlik kupyuradan nechta?","15","1 000 × 20 + 2 000 × 15 = 50 000."],
+    ["g29_15",7,"Hisob","Hamyonda faqat 1 000 va 5 000 so'mlik kupyuralar bor: jami 16 dona, umumiy summa 48 000 so'm. 5 000 so'mlik kupyuradan nechta?","8","1 000 × 8 + 5 000 × 8 = 48 000."],
+    ["g29_16",7,"Hisob","Hamyonda faqat 2 000 va 10 000 so'mlik kupyuralar bor: jami 20 dona, umumiy summa 64 000 so'm. 10 000 so'mlik kupyuradan nechta?","3","2 000 × 17 + 10 000 × 3 = 64 000."],
+    ["g29_17",7,"Hisob","Hamyonda faqat 5 000 va 10 000 so'mlik kupyuralar bor: jami 35 dona, umumiy summa 265 000 so'm. 10 000 so'mlik kupyuradan nechta?","18","5 000 × 17 + 10 000 × 18 = 265 000."],
+    ["g29_18",7,"Hisob","Hamyonda faqat 2 000 va 10 000 so'mlik kupyuralar bor: jami 24 dona, umumiy summa 120 000 so'm. 10 000 so'mlik kupyuradan nechta?","9","2 000 × 15 + 10 000 × 9 = 120 000."],
+    ["g29_19",7,"Hisob","Hamyonda faqat 1 000 va 5 000 so'mlik kupyuralar bor: jami 15 dona, umumiy summa 35 000 so'm. 5 000 so'mlik kupyuradan nechta?","5","1 000 × 10 + 5 000 × 5 = 35 000."],
+    ["g29_20",7,"Hisob","Hamyonda faqat 10 000 va 50 000 so'mlik kupyuralar bor: jami 20 dona, umumiy summa 640 000 so'm. 50 000 so'mlik kupyuradan nechta?","11","10 000 × 9 + 50 000 × 11 = 640 000."],
+    ["g29_21",7,"Hisob","Hamyonda faqat 2 000 va 5 000 so'mlik kupyuralar bor: jami 7 dona, umumiy summa 29 000 so'm. 5 000 so'mlik kupyuradan nechta?","5","2 000 × 2 + 5 000 × 5 = 29 000."],
+    ["g29_22",7,"Hisob","Hamyonda faqat 2 000 va 5 000 so'mlik kupyuralar bor: jami 22 dona, umumiy summa 92 000 so'm. 5 000 so'mlik kupyuradan nechta?","16","2 000 × 6 + 5 000 × 16 = 92 000."],
+    ["g29_23",7,"Hisob","Hamyonda faqat 10 000 va 50 000 so'mlik kupyuralar bor: jami 20 dona, umumiy summa 840 000 so'm. 50 000 so'mlik kupyuradan nechta?","16","10 000 × 4 + 50 000 × 16 = 840 000."],
+    ["g29_24",7,"Hisob","Hamyonda faqat 2 000 va 10 000 so'mlik kupyuralar bor: jami 14 dona, umumiy summa 124 000 so'm. 10 000 so'mlik kupyuradan nechta?","12","2 000 × 2 + 10 000 × 12 = 124 000."],
+    ["g30_0",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 69 kunda to'ladi. Uning yarmi necha kunda to'lgan?","68","Har kun oldin miqdor ikki baravar kam bo'lgan: 69 − 1 = 68."],
+    ["g30_1",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 36 kunda to'ladi. Uning yarmi necha kunda to'lgan?","35","Har kun oldin miqdor ikki baravar kam bo'lgan: 36 − 1 = 35."],
+    ["g30_9",5,"Mantiq","Idishdagi bakteriyalar har daqiqada ikki baravar ko'payadi va idish 43 daqiqada to'ladi. Uning yarmi necha daqiqada to'lgan?","42","Har daqiqa oldin miqdor ikki baravar kam bo'lgan: 43 − 1 = 42."],
+    ["g30_12",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 59 kunda to'ladi. Uning yarmi necha kunda to'lgan?","58","Har kun oldin miqdor ikki baravar kam bo'lgan: 59 − 1 = 58."],
+    ["g30_13",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 19 kunda to'ladi. Uning yarmi necha kunda to'lgan?","18","Har kun oldin miqdor ikki baravar kam bo'lgan: 19 − 1 = 18."],
+    ["g30_16",5,"Mantiq","Idishdagi bakteriyalar har daqiqada ikki baravar ko'payadi va idish 26 daqiqada to'ladi. Uning yarmi necha daqiqada to'lgan?","25","Har daqiqa oldin miqdor ikki baravar kam bo'lgan: 26 − 1 = 25."],
+    ["g30_17",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 32 kunda to'ladi. Uning yarmi necha kunda to'lgan?","31","Har kun oldin miqdor ikki baravar kam bo'lgan: 32 − 1 = 31."],
+    ["g30_18",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 76 kunda to'ladi. Uning yarmi necha kunda to'lgan?","75","Har kun oldin miqdor ikki baravar kam bo'lgan: 76 − 1 = 75."],
+    ["g30_20",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 66 kunda to'ladi. Uning yarmi necha kunda to'lgan?","65","Har kun oldin miqdor ikki baravar kam bo'lgan: 66 − 1 = 65."],
+    ["g30_24",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 89 kunda to'ladi. Uning yarmi necha kunda to'lgan?","88","Har kun oldin miqdor ikki baravar kam bo'lgan: 89 − 1 = 88."],
+    ["g30_25",5,"Mantiq","Idishdagi bakteriyalar har daqiqada ikki baravar ko'payadi va idish 85 daqiqada to'ladi. Uning yarmi necha daqiqada to'lgan?","84","Har daqiqa oldin miqdor ikki baravar kam bo'lgan: 85 − 1 = 84."],
+    ["g30_27",5,"Mantiq","Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l 45 kunda to'ladi. Uning yarmi necha kunda to'lgan?","44","Har kun oldin miqdor ikki baravar kam bo'lgan: 45 − 1 = 44."],
+    ["g30_29",5,"Mantiq","Idishdagi bakteriyalar har daqiqada ikki baravar ko'payadi va idish 50 daqiqada to'ladi. Uning yarmi necha daqiqada to'lgan?","49","Har daqiqa oldin miqdor ikki baravar kam bo'lgan: 50 − 1 = 49."],
+    ["g34_1",8,"Hisob","Kitob betlarini 1 dan boshlab raqamlash uchun jami 1110 ta raqam ishlatildi. Kitobda necha bet bor?","406","1–9: 9, 10–99: 180 raqam. Qolgan 921 ÷ 3 = 307 ta uch xonali bet."]
   ];
-
-  // ---------- Anagramma uchun so'zlar ----------
-  const WORDS = {
-    "hayvon": ["ARSLON", "YO'LBARS", "TUYA", "QUYON", "BURGUT", "TOVUS", "KAPTAR", "CHUMOLI", "ASALARI", "KAPALAK", "TIMSOH", "DELFIN", "JIRAFA", "KARKIDON", "BEGEMOT", "ZEBRA", "KENGURU", "BO'RI", "TULKI", "AYIQ", "MAYMUN", "ILON", "TOSHBAQA", "QARG'A", "LAYLAK", "CHUMCHUQ", "SINCHALAK", "QUNDUZ", "OHU", "TUYAQUSH"],
-    "meva yoki sabzavot": ["OLMA", "ANOR", "UZUM", "BEHI", "O'RIK", "SHAFTOLI", "GILOS", "QOVUN", "TARVUZ", "ANJIR", "XURMO", "LIMON", "APELSIN", "MANDARIN", "BANAN", "KARTOSHKA", "SABZI", "PIYOZ", "BODRING", "POMIDOR", "QALAMPIR", "KARAM", "LAVLAGI", "SARIMSOQ", "QOVOQ"],
-    "O'zbekiston shahri": ["TOSHKENT", "SAMARQAND", "BUXORO", "XIVA", "NAMANGAN", "ANDIJON", "FARG'ONA", "QARSHI", "TERMIZ", "NUKUS", "NAVOIY", "JIZZAX", "GULISTON", "URGANCH", "MARG'ILON", "QO'QON", "SHAHRISABZ", "CHIRCHIQ", "ANGREN", "DENOV"],
-    "kasb": ["SHIFOKOR", "O'QITUVCHI", "HAYDOVCHI", "DURADGOR", "MUHANDIS", "OSHPAZ", "TIKUVCHI", "SARTAROSH", "DEHQON", "QURUVCHI", "UCHUVCHI", "DASTURCHI", "JURNALIST", "HAKAM", "ADVOKAT", "RASSOM"],
-    "buyum yoki transport": ["KOMPYUTER", "TELEFON", "DERAZA", "ESHIK", "GILAM", "CHOYNAK", "PIYOLA", "QOSHIQ", "PICHOQ", "SANDIQ", "CHIROQ", "KO'ZOYNAK", "VELOSIPED", "MASHINA", "POYEZD", "KEMA", "DIVAN", "ROYAL"],
-    "fan": ["MATEMATIKA", "FIZIKA", "KIMYO", "BIOLOGIYA", "TARIX", "GEOGRAFIYA", "ADABIYOT", "ASTRONOMIYA", "INFORMATIKA", "GEOMETRIYA"],
-  };
-
-  // ---------- Yordamchilar ----------
-  function rng(seed) {
-    let a = seed >>> 0;
-    const next = () => {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-    return {
-      next,
-      int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
-      pick: (arr) => arr[Math.floor(next() * arr.length)],
-      chance: (p) => next() < p,
-    };
-  }
-  const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const tokens = (s) => s.toUpperCase().replace(/[ʻʼ’‘`]/g, "'").match(/[OG]'|[^\s]/g) || [];
-  const DAYS = ["DUSHANBA", "SESHANBA", "CHORSHANBA", "PAYSHANBA", "JUMA", "SHANBA", "YAKSHANBA"];
-  const dl = (i) => DAYS[((i % 7) + 7) % 7].toLowerCase();
-  const DAY = (i) => DAYS[((i % 7) + 7) % 7];
-  const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  const NAMES = ["Ali", "Vali", "Sardor", "Jasur", "Bobur", "Aziz", "Doniyor", "Sherzod", "Kamola", "Nilufar", "Madina", "Dilnoza", "Otabek", "Jamshid", "Shahzod", "Sevara"];
-  const SEQ = "Ketma-ketlikni davom ettiring:\n";
-
-  // ---------- Generatorlar ----------
-  const G = [];
-  const gen = (n, cat, f) => G.push({ n, cat, f });
-
-  // Arifmetik progressiya
-  gen(50, "Ketma-ketlik", (r) => {
-    const down = r.chance(0.3);
-    const d = r.int(2, 15) * (down ? -1 : 1);
-    const a = down ? r.int(90, 160) : r.int(1, 60);
-    const s = [0, 1, 2, 3, 4, 5].map((i) => a + d * i);
-    return { lvl: Math.abs(d) <= 6 ? 2 : 3, q: SEQ + s.slice(0, 5).join(", ") + ", ?", a: s[5], e: `Har bir son oldingisidan ${Math.abs(d)} ga ${d > 0 ? "katta" : "kichik"}.` };
-  });
-
-  // Geometrik progressiya
-  gen(40, "Ketma-ketlik", (r) => {
-    if (r.chance(0.3)) {
-      const k = r.int(1, 15), s = [32, 16, 8, 4, 2, 1].map((x) => x * k);
-      return { lvl: 3, q: SEQ + s.slice(0, 5).join(", ") + ", ?", a: s[5], e: "Har bir son oldingisining yarmi." };
-    }
-    const a = r.int(1, 7), m = r.int(2, 4);
-    const s = [0, 1, 2, 3, 4].map((i) => a * m ** i);
-    return { lvl: m === 2 ? 2 : 3, q: SEQ + s.slice(0, 4).join(", ") + ", ?", a: s[4], e: `Har bir son oldingisidan ${m} marta katta.` };
-  });
-
-  // Ikkinchi tartibli ayirma
-  gen(50, "Ketma-ketlik", (r) => {
-    const a = r.int(1, 20), d0 = r.int(1, 6), c = r.int(1, 4);
-    const s = [a];
-    for (let i = 0; i < 5; i++) s.push(s[i] + d0 + c * i);
-    const diffs = [0, 1, 2, 3, 4].map((i) => d0 + c * i);
-    return { lvl: c === 1 ? 3 : c === 2 ? 4 : 5, q: SEQ + s.slice(0, 5).join(", ") + ", ?", a: s[5], e: `Ayirmalar: ${diffs.join(", ")} — har safar ${c} ga ortadi.` };
-  });
-
-  // Ikki ketma-ketlik aralash
-  gen(40, "Ketma-ketlik", (r) => {
-    const a = r.int(1, 20), p = r.int(2, 9), b = r.int(30, 70);
-    let q = r.int(-6, 6);
-    if (q === 0) q = -3;
-    const s = [a, b, a + p, b + q, a + 2 * p, b + 2 * q, a + 3 * p, b + 3 * q];
-    return { lvl: 6, q: SEQ + s.slice(0, 7).join(", ") + ", ?", a: s[7], e: `Toq o'rinlarda: +${p}; juft o'rinlarda: ${q > 0 ? "+" : "−"}${Math.abs(q)}.` };
-  });
-
-  // Fibonachchi turidagi
-  gen(30, "Ketma-ketlik", (r) => {
-    if (r.chance(0.35)) {
-      const s = [r.int(1, 4), r.int(1, 4), r.int(1, 6)];
-      while (s.length < 7) s.push(s[s.length - 1] + s[s.length - 2] + s[s.length - 3]);
-      return { lvl: 7, q: SEQ + s.slice(0, 6).join(", ") + ", ?", a: s[6], e: "Har bir son oldingi uchta son yig'indisiga teng." };
-    }
-    const s = [r.int(1, 9), r.int(1, 12)];
-    while (s.length < 7) s.push(s[s.length - 1] + s[s.length - 2]);
-    return { lvl: 4, q: SEQ + s.slice(0, 6).join(", ") + ", ?", a: s[6], e: "Har bir son oldingi ikki son yig'indisiga teng." };
-  });
-
-  // Daraja va kvadratlar
-  gen(30, "Ketma-ketlik", (r) => {
-    const kind = r.int(0, 4), st = r.int(1, 6);
-    let f, e, lvl;
-    if (kind === 0) { const k = r.int(1, 9) * (r.chance(0.5) ? 1 : -1); f = (n) => n * n + k; e = `n² ${k > 0 ? "+" : "−"} ${Math.abs(k)}`; lvl = 5; }
-    else if (kind === 1) { f = (n) => n * n * n; e = "Kublar: n³"; lvl = 5; }
-    else if (kind === 2) { f = (n) => n * (n + 1); e = "n × (n + 1)"; lvl = 6; }
-    else if (kind === 3) { const k = r.int(0, 5); f = (n) => 2 ** n + k; e = `2ⁿ${k ? " + " + k : ""}`; lvl = 6; }
-    else { const k = r.int(1, 5); f = (n) => n * n * n - k; e = `n³ − ${k}`; lvl = 7; }
-    const s = [0, 1, 2, 3, 4, 5].map((i) => f(st + i));
-    if (s[0] < 0) return null;
-    return { lvl, q: SEQ + s.slice(0, 5).join(", ") + ", ?", a: s[5], e: `Qoida: ${e}.` };
-  });
-
-  // x → m·x + b
-  gen(40, "Ketma-ketlik", (r) => {
-    const m = r.chance(0.65) ? 2 : 3;
-    let b = r.int(-3, 5);
-    if (b === 0) b = 1;
-    const s = [r.int(1, 6)];
-    for (let i = 0; i < 5; i++) s.push(s[i] * m + b);
-    if (s.some((x) => x <= 0) || s[5] > 9999) return null;
-    return { lvl: m === 2 ? 6 : 8, q: SEQ + s.slice(0, 5).join(", ") + ", ?", a: s[5], e: `Har bir son: oldingisi × ${m} ${b > 0 ? "+" : "−"} ${Math.abs(b)}.` };
-  });
-
-  // Navbatma-navbat amallar
-  gen(40, "Ketma-ketlik", (r) => {
-    const st = r.int(1, 9), a = r.int(1, 6), b = r.int(2, 3), minus = r.chance(0.4), mulFirst = r.chance(0.5);
-    const s = [st];
-    for (let i = 0; i < 6; i++) {
-      const mul = (i % 2 === 0) === mulFirst;
-      s.push(mul ? s[i] * b : minus ? s[i] - a : s[i] + a);
-    }
-    if (s.some((x) => x <= 0) || s[6] > 9999) return null;
-    const ops = mulFirst ? `×${b}, ${minus ? "−" : "+"}${a}` : `${minus ? "−" : "+"}${a}, ×${b}`;
-    return { lvl: minus ? 8 : 7, q: SEQ + s.slice(0, 6).join(", ") + ", ?", a: s[6], e: `Amallar navbatma-navbat: ${ops}, ...` };
-  });
-
-  // Harflar ketma-ketligi
-  gen(40, "Ketma-ketlik", (r) => {
-    const kind = r.int(0, 3);
-    let idx = [], lvl, e;
-    if (kind === 0) { const st = r.int(2, 5); const a = r.int(0, 25 - 5 * st); for (let i = 0; i < 6; i++) idx.push(a + st * i); lvl = st <= 2 ? 3 : 4; e = `Har safar ${st} ta harf oldinga.`; }
-    else if (kind === 1) { const st = r.int(2, 5); const a = r.int(5 * st, 25); for (let i = 0; i < 6; i++) idx.push(a - st * i); lvl = 5; e = `Har safar ${st} ta harf orqaga.`; }
-    else if (kind === 2) { const a = r.int(0, 10); let c = a; for (let i = 0; i < 6; i++) { idx.push(c); c += i + 1; } lvl = 6; e = "Qadamlar: +1, +2, +3, +4, +5."; }
-    else { const p = r.int(1, 2), q = p + r.int(1, 2); const a = r.int(0, 25 - 3 * (p + q)); let c = a; for (let i = 0; i < 6; i++) { idx.push(c); c += i % 2 === 0 ? p : q; } lvl = 6; e = `Qadamlar navbatma-navbat: +${p}, +${q}.`; }
-    if (idx.some((x) => x < 0 || x > 25)) return null;
-    const L = idx.map((i) => ABC[i]);
-    return { lvl, q: "Lotin alifbosi (A–Z) bo'yicha davom ettiring:\n" + L.slice(0, 5).join(", ") + ", ?", a: L[5], e };
-  });
-
-  // Quduqdagi shilliqqurt
-  gen(30, "Mantiq", (r) => {
-    const u = r.int(2, 8), d = r.int(1, u - 1), D = r.int(u + 3, 40);
-    const days = Math.ceil((D - u) / (u - d)) + 1;
-    return { lvl: 5, q: `Shilliqqurt chuqurligi ${D} metr bo'lgan quduq tubida. U kunduzi ${u} metr yuqoriga ko'tariladi, kechasi esa ${d} metr pastga sirpanib tushadi. U nechanchi kuni quduqdan chiqib oladi?`, a: days, e: `Har sutkada ${u - d} m ko'tariladi, lekin oxirgi kuni ${u} m chiqib, qaytib tushmaydi.` };
-  });
-
-  // Arralash
-  gen(30, "Mantiq", (r) => {
-    const k = r.int(2, 5), t = r.int(2, 9), m = r.int(k + 1, 12);
-    const T = (k - 1) * t;
-    const obj = r.pick(["yog'och g'o'lani", "temir quvurni", "uzun taxtani"]);
-    return { lvl: 6, q: `Bir ${obj} ${k} bo'lakka arralash uchun ${T} daqiqa kerak bo'ladi. Xuddi shunday narsani ${m} bo'lakka arralash uchun necha daqiqa kerak?`, a: (m - 1) * t, e: `${k} bo'lak uchun ${k - 1} ta kesim kerak — bitta kesim ${t} daqiqa. ${m} bo'lak uchun ${m - 1} ta kesim.` };
-  });
-
-  // Zinapoya
-  gen(30, "Mantiq", (r) => {
-    const a = r.int(2, 5), p = r.int(8, 22), b = r.int(a + 2, 16);
-    return { lvl: a === 2 ? 5 : 6, q: `Uyning 1-qavatidan ${a}-qavatigacha ${(a - 1) * p} ta pog'ona bor. 1-qavatdan ${b}-qavatgacha nechta pog'ona bor? (qavatlar orasidagi pog'onalar soni bir xil)`, a: (b - 1) * p, e: `Har qavat oralig'ida ${p} ta pog'ona; ${b}-qavatgacha ${b - 1} ta oraliq.` };
-  });
-
-  // Soat burchagi
-  gen(40, "Hisob", (r) => {
-    const h = r.int(1, 12), m = r.int(0, 29) * 2;
-    let ang = Math.abs(30 * (h % 12) + 0.5 * m - 6 * m);
-    if (ang > 180) ang = 360 - ang;
-    return { lvl: m === 0 ? 5 : m % 10 === 0 ? 7 : 8, q: `Soat aynan ${h}:${String(m).padStart(2, "0")} ni ko'rsatmoqda. Soat mili va minut mili orasidagi kichik burchak necha gradus?`, a: ang, e: "Minut mili har daqiqada 6°, soat mili esa 0,5° suriladi." };
-  });
-
-  // Ota va o'g'il yoshi (marta)
-  gen(40, "Hisob", (r) => {
-    const s = r.int(2, 20), k = r.int(3, 7), m = r.int(2, k - 1);
-    if ((s * (k - m)) % (m - 1)) return null;
-    const n = (s * (k - m)) / (m - 1);
-    if (n < 1 || n > 40 || k * s < 22 || k * s > 75) return null;
-    return { lvl: 8, q: `Hozir ota o'g'lidan ${k} marta katta. ${n} yildan keyin esa ota o'g'lidan ${m} marta katta bo'ladi. O'g'il hozir necha yoshda?`, a: s, e: `O'g'il ${s}, ota ${k * s} yoshda. ${n} yildan keyin: ${k * s + n} = ${m} × ${s + n}.` };
-  });
-
-  // Yoshlar yig'indisi
-  gen(35, "Hisob", (r) => {
-    const kind = r.int(0, 2);
-    if (kind === 0) { const u = r.int(3, 30), D = r.int(1, 12); return { lvl: 3, q: `Aka va ukaning yoshlari yig'indisi ${2 * u + D} ga teng. Aka ukadan ${D} yosh katta. Uka necha yoshda?`, a: u, e: `(${2 * u + D} − ${D}) ÷ 2 = ${u}.` }; }
-    if (kind === 1) { const u = r.int(1, 20), D = r.int(18, 35); return { lvl: 3, q: `Ona qizidan ${D} yosh katta. Ularning yoshlari yig'indisi ${2 * u + D} ga teng. Qizi necha yoshda?`, a: u, e: `(${2 * u + D} − ${D}) ÷ 2 = ${u}.` }; }
-    const s = r.int(2, 15), F = r.int(2 * s + 2, 2 * s + 30);
-    if (F < 22 || F > 60) return null;
-    return { lvl: 6, q: `Ota ${F} yoshda, o'g'li ${s} yoshda. Necha yildan keyin ota o'g'lidan aynan 2 marta katta bo'ladi?`, a: F - 2 * s, e: `${F} + x = 2 × (${s} + x) → x = ${F - 2 * s}.` };
-  });
-
-  // Qo'l berib ko'rishish / turnir / diagonal
-  gen(30, "Hisob", (r) => {
-    const N = r.int(5, 40), kind = r.int(0, 2);
-    if (kind === 0) return { lvl: 6, q: `Uchrashuvda ${N} kishi bor edi. Har biri qolganlarning har biri bilan bir martadan qo'l berib ko'rishdi. Jami nechta qo'l berib ko'rishish bo'ldi?`, a: (N * (N - 1)) / 2, e: `${N} × ${N - 1} ÷ 2.` };
-    if (kind === 1) return { lvl: 6, q: `Turnirda ${N} ta jamoa qatnashdi. Har bir jamoa qolganlarning har biri bilan bir martadan o'ynadi. Jami nechta o'yin o'tkazildi?`, a: (N * (N - 1)) / 2, e: `${N} × ${N - 1} ÷ 2.` };
-    return { lvl: 8, q: `${N} burchakli qavariq ko'pburchakning nechta diagonali bor?`, a: (N * (N - 3)) / 2, e: `n × (n − 3) ÷ 2 = ${N} × ${N - 3} ÷ 2.` };
-  });
-
-  // Teskari: ko'rishishlardan kishilar soni
-  gen(20, "Hisob", (r) => {
-    const N = r.int(6, 30);
-    return { lvl: 8, q: `Ziyofatda har bir mehmon qolgan har bir mehmon bilan bir martadan qo'l berib ko'rishdi. Jami ${(N * (N - 1)) / 2} ta qo'l berib ko'rishish bo'ldi. Ziyofatda nechta mehmon bor edi?`, a: N, e: `n × (n − 1) ÷ 2 = ${(N * (N - 1)) / 2} → n = ${N}.` };
-  });
-
-  // Tovuq va quyonlar / mashinalar
-  gen(35, "Hisob", (r) => {
-    const t = r.int(3, 30), q = r.int(2, 25);
-    if (r.chance(0.3)) return { lvl: 6, q: `Avtoturargohda yengil mashinalar va mototsikllar turibdi: jami ${t + q} ta transport va ${2 * t + 4 * q} ta g'ildirak. Nechta mashina bor?`, a: q, e: `Hammasi mototsikl bo'lsa ${2 * (t + q)} g'ildirak bo'lardi; ortiqcha ${2 * q} g'ildirak ÷ 2 = ${q}.` };
-    const askQ = r.chance(0.5);
-    return { lvl: askQ ? 6 : 7, q: `Hovlida tovuqlar va quyonlar bor: jami ${t + q} ta bosh va ${2 * t + 4 * q} ta oyoq. Nechta ${askQ ? "quyon" : "tovuq"} bor?`, a: askQ ? q : t, e: `Quyonlar ${q} ta, tovuqlar ${t} ta.` };
-  });
-
-  // Birgalikda ishlash
-  const PAIRS = [];
-  for (let a = 2; a <= 60; a++) for (let b = a + 1; b <= 60; b++) if ((a * b) % (a + b) === 0) PAIRS.push([a, b]);
-  gen(35, "Hisob", (r) => {
-    const [a, b] = r.pick(PAIRS), n1 = r.pick(NAMES);
-    let n2 = r.pick(NAMES);
-    if (n1 === n2) return null;
-    const T = (a * b) / (a + b);
-    if (r.chance(0.5)) return { lvl: 7, q: `${n1} bir ishni yolg'iz o'zi ${a} soatda, ${n2} esa ${b} soatda bajaradi. Ikkalasi birga ishlasa, bu ishni necha soatda tugatishadi?`, a: T, e: `1/${a} + 1/${b} = 1/${T}.` };
-    return { lvl: 8, q: `${n1} va ${n2} birga bir ishni ${T} soatda bajarishadi. ${n1} yolg'iz o'zi uni ${a} soatda bajaradi. ${n2} yolg'iz o'zi necha soatda bajaradi?`, a: b, e: `1/${T} − 1/${a} = 1/${b}.` };
-  });
-
-  // Foizlar
-  gen(35, "Hisob", (r) => {
-    const kind = r.int(0, 2);
-    if (kind === 0) {
-      const P = r.pick([50000, 100000, 200000, 400000, 500000, 800000, 1000000]), p = r.pick([10, 20, 25, 30, 40, 50]);
-      const F = (P * (100 + p) * (100 - p)) / 10000;
-      if (!Number.isInteger(F)) return null;
-      const item = r.pick(["Telefon", "Ko'ylak", "Velosiped", "Soat"]);
-      return { lvl: 7, q: `${item} narxi ${fmt(P)} so'm edi. Avval narx ${p}% ga oshirildi, keyin yangi narx ${p}% ga tushirildi. Hozirgi narx necha so'm?`, a: F, e: `${fmt(P)} × ${(100 + p) / 100} × ${(100 - p) / 100} = ${fmt(F)}. Narx boshlang'ichidan pastroq!` };
-    }
-    if (kind === 1) {
-      const P = r.int(2, 60) * 10000, p = r.pick([10, 20, 25, 30, 40, 50, 60, 75]);
-      const F = (P * (100 - p)) / 100;
-      if (!Number.isInteger(F)) return null;
-      return { lvl: 6, q: `Chegirmada ${p}% arzonlashgan kurtka ${fmt(F)} so'm turadi. Chegirmagacha uning narxi necha so'm edi?`, a: P, e: `${fmt(F)} ÷ ${(100 - p) / 100} = ${fmt(P)}.` };
-    }
-    const x = r.int(2, 80) * 10, p = r.pick([5, 10, 15, 20, 25, 30, 40, 60, 75]);
-    const y = (x * p) / 100;
-    if (!Number.isInteger(y)) return null;
-    return { lvl: 5, q: `Qaysi sonning ${p}% i ${y} ga teng?`, a: x, e: `${y} ÷ ${p} × 100 = ${x}.` };
-  });
-
-  // Poyezd
-  gen(30, "Hisob", (r) => {
-    const v = r.int(10, 30), t = r.int(5, 20), k = r.int(2, 30);
-    const L = v * t, B = v * k;
-    if (L < 100 || L > 600) return null;
-    return { lvl: 8, q: `Uzunligi ${L} m bo'lgan poyezd yo'l chetidagi ustun yonidan ${t} soniyada o'tadi. Shu tezlikda u uzunligi ${B} m bo'lgan ko'prikdan necha soniyada to'liq o'tib oladi?`, a: t + k, e: `Tezlik ${v} m/s. Bosib o'tiladigan yo'l: ${L} + ${B} = ${L + B} m.` };
-  });
-
-  // Maxfiy amal (operator)
-  const OPS = [
-    { f: (a, b) => a * b + a + b, lvl: 7, d: "a × b + a + b" },
-    { f: (a, b) => a * a + b * b, lvl: 7, d: "a² + b²" },
-    { f: (a, b) => a * b - a - b, lvl: 7, d: "a × b − a − b" },
-    { f: (a, b) => (a > b ? (a + b) * (a - b) : null), lvl: 8, d: "(a + b) × (a − b)" },
-    { f: (a, b) => a * (b + 1), lvl: 7, d: "a × (b + 1)" },
-    { f: (a, b) => (a + b) * (a + b), lvl: 7, d: "(a + b)²" },
-    { f: (a, b) => a * a - b, lvl: 8, d: "a² − b" },
-    { f: (a, b) => 2 * a + 3 * b, lvl: 7, d: "2a + 3b" },
-    { f: (a, b) => a * a + b, lvl: 7, d: "a² + b" },
-    { f: (a, b) => (a + b) * b, lvl: 8, d: "(a + b) × b" },
-    { f: (a, b) => a * b * 2, lvl: 7, d: "2 × a × b" },
-    { f: (a, b) => "" + a * b + (a + b), lvl: 9, d: "avval a × b, keyin yoniga a + b yoziladi" },
-    { f: (a, b) => "" + (a + b) + a * b, lvl: 9, d: "avval a + b, keyin yoniga a × b yoziladi" },
-    { f: (a, b) => (a > b ? "" + (a - b) + (a + b) : null), lvl: 10, d: "avval a − b, keyin yoniga a + b yoziladi" },
-    { f: (a, b) => "" + a * a + b * b, lvl: 10, d: "avval a², keyin yoniga b² yoziladi" },
-  ];
-  gen(60, "IQ", (r) => {
-    const op = r.pick(OPS), sym = r.pick(["◆", "★", "⊕", "▲", "●"]);
-    const pairs = [];
-    while (pairs.length < 4) {
-      const a = r.int(2, 9), b = r.int(1, 8);
-      if (op.f(a, b) === null || pairs.some((p) => p[0] === a && p[1] === b)) continue;
-      pairs.push([a, b]);
-    }
-    const ex = pairs.slice(0, 3), qp = pairs[3];
-    const fits = OPS.filter((o) => ex.every(([a, b]) => String(o.f(a, b)) === String(op.f(a, b))));
-    if (fits.length !== 1) return null;
-    const lines = ex.map(([a, b]) => `${a} ${sym} ${b} = ${op.f(a, b)}`).join("\n");
-    return { lvl: op.lvl, q: `Qonuniyatni toping:\n${lines}\n${qp[0]} ${sym} ${qp[1]} = ?`, a: op.f(qp[0], qp[1]), e: `Qoida: ${op.d}.` };
-  });
-
-  // Son → son qoidasi
-  const MAPS = [
-    { f: (x) => x * x + 1, lvl: 5, d: "x² + 1" },
-    { f: (x) => 2 * x + 3, lvl: 4, d: "2x + 3" },
-    { f: (x) => 3 * x - 1, lvl: 4, d: "3x − 1" },
-    { f: (x) => x * x - x, lvl: 6, d: "x² − x" },
-    { f: (x) => x * (x + 1), lvl: 6, d: "x × (x + 1)" },
-    { f: (x) => x * x * x, lvl: 6, d: "x³" },
-    { f: (x) => x * x + x + 1, lvl: 7, d: "x² + x + 1" },
-    { f: (x) => 4 * x - 3, lvl: 5, d: "4x − 3" },
-    { f: (x) => (x + 1) * (x + 1), lvl: 6, d: "(x + 1)²" },
-    { f: (x) => 5 * x + 2, lvl: 5, d: "5x + 2" },
-    { f: (x) => x * x - 2 * x, lvl: 7, d: "x² − 2x" },
-    { f: (x) => 2 * x * x, lvl: 6, d: "2x²" },
-    { f: (x) => x * x * x - x, lvl: 8, d: "x³ − x" },
-    { f: (x) => 10 * x - x * x, lvl: 8, d: "10x − x²" },
-  ];
-  gen(45, "IQ", (r) => {
-    const m = r.pick(MAPS), xs = [];
-    while (xs.length < 4) { const x = r.int(2, 11); if (!xs.includes(x)) xs.push(x); }
-    if (xs.some((x) => m.f(x) < 0)) return null;
-    const fits = MAPS.filter((o) => xs.slice(0, 3).every((x) => o.f(x) === m.f(x)));
-    if (fits.length !== 1) return null;
-    return { lvl: m.lvl, q: `Har bir son bitta qoida bo'yicha o'zgaradi:\n${xs.slice(0, 3).map((x) => `${x} → ${m.f(x)}`).join("\n")}\n${xs[3]} → ?`, a: m.f(xs[3]), e: `Qoida: ${m.d}.` };
-  });
-
-  // Hafta kunlari
-  gen(40, "Mantiq", (r) => {
-    const X = r.int(0, 6), N = r.int(8, 1000), back = r.chance(0.3);
-    const ans = back ? DAY(X - N) : DAY(X + N);
-    return { lvl: back ? 6 : N < 60 ? 4 : N < 250 ? 5 : 6, q: back ? `Bugun ${dl(X)}. ${N} kun oldin haftaning qaysi kuni bo'lgan?` : `Bugun ${dl(X)}. ${N} kundan keyin haftaning qaysi kuni bo'ladi?`, a: ans, e: `${N} = 7 × ${Math.floor(N / 7)} + ${N % 7}. Faqat qoldiq ${N % 7} muhim.` };
-  });
-
-  const REL = { "-3": "uch kun oldin", "-2": "kechadan oldingi kun", "-1": "kecha", "1": "ertaga", "2": "ertadan keyingi kun", "3": "uch kundan keyin" };
-  gen(30, "Mantiq", (r) => {
-    const o1 = r.pick([-3, -2, -1, 1, 2, 3]), o2 = r.pick([-3, -2, -1, 1, 2, 3]);
-    if (o1 === o2) return null;
-    const X = r.int(0, 6);
-    const cap = (s) => s[0].toUpperCase() + s.slice(1);
-    return { lvl: Math.abs(o1 - o2) >= 4 ? 8 : 7, q: `Agar ${REL[o1]} ${dl(X)} bo'lsa, ${REL[o2]} haftaning qaysi kuni?`, a: DAY(X - o1 + o2), e: `Bugun — ${dl(X - o1)}. ${cap(REL[o2])} — ${dl(X - o1 + o2)}.` };
-  });
-
-  // Ikki xonali son
-  gen(30, "Hisob", (r) => {
-    const a = r.int(1, 9), b = r.int(1, 9);
-    if (a === b) return null;
-    const n = 10 * a + b, rev = 10 * b + a;
-    const word = rev < n ? "kamayadi" : "ortadi";
-    return { lvl: 9, q: `Ikki xonali sonning raqamlari yig'indisi ${a + b} ga teng. Agar raqamlarining o'rnini almashtirsak, son ${Math.abs(n - rev)} ga ${word}. Bu qaysi son?`, a: n, e: `${n} → ${rev}.` };
-  });
-
-  // Ketma-ket sonlar
-  gen(30, "Hisob", (r) => {
-    const k = r.int(3, 5), even = r.chance(0.4), big = r.chance(0.5);
-    let n = r.int(2, 80);
-    if (even && n % 2) n++;
-    const step = even ? 2 : 1;
-    const nums = Array.from({ length: k }, (_, i) => n + i * step);
-    const S = nums.reduce((x, y) => x + y, 0);
-    return { lvl: even ? 5 : 4, q: `Ketma-ket kelgan ${k} ta ${even ? "juft son" : "natural son"}ning yig'indisi ${S} ga teng. Ularning eng ${big ? "kattasi" : "kichigi"} qaysi?`, a: big ? nums[k - 1] : nums[0], e: `Sonlar: ${nums.join(", ")}.` };
-  });
-
-  // O'rta arifmetik
-  gen(30, "Hisob", (r) => {
-    const n = r.int(4, 10), A = r.int(10, 60), B = A + r.int(-10, 10);
-    const x = n * A - (n - 1) * B;
-    if (x <= 0 || B === A) return null;
-    return { lvl: 7, q: `${n} ta sonning o'rta arifmetigi ${A} ga teng. Ulardan bittasi o'chirilgach, qolganlarining o'rta arifmetigi ${B} bo'ldi. O'chirilgan son nechaga teng?`, a: x, e: `${n} × ${A} − ${n - 1} × ${B} = ${x}.` };
-  });
-
-  // Quvurlar
-  gen(25, "Hisob", (r) => {
-    const a = r.int(2, 30), b = r.int(a + 1, 40);
-    if ((a * b) % (b - a)) return null;
-    const T = (a * b) / (b - a);
-    if (T > 120) return null;
-    return { lvl: 9, q: `Hovuzni birinchi quvur ${a} soatda to'ldiradi, ikkinchi quvur esa to'la hovuzni ${b} soatda bo'shatadi. Ikkala quvur bir vaqtda ochilsa, bo'sh hovuz necha soatda to'ladi?`, a: T, e: `1/${a} − 1/${b} = 1/${T}.` };
-  });
-
-  // Kupyuralar
-  gen(30, "Hisob", (r) => {
-    const [d1, d2] = r.pick([[1000, 5000], [2000, 5000], [5000, 10000], [10000, 50000], [1000, 2000], [2000, 10000]]);
-    const x = r.int(2, 20), y = r.int(2, 20);
-    return { lvl: 7, q: `Hamyonda faqat ${fmt(d1)} va ${fmt(d2)} so'mlik kupyuralar bor: jami ${x + y} dona, umumiy summa ${fmt(d1 * x + d2 * y)} so'm. ${fmt(d2)} so'mlik kupyuradan nechta?`, a: y, e: `${fmt(d1)} × ${x} + ${fmt(d2)} × ${y} = ${fmt(d1 * x + d2 * y)}.` };
-  });
-
-  // Ikki baravar ko'payish
-  gen(30, "Mantiq", (r) => {
-    const N = r.int(12, 90), kind = r.int(0, 2);
-    const [what, back] = [["yarmi", 1], ["choragi", 2], ["sakkizdan bir qismi", 3]][kind];
-    const [txt, unit] = r.chance(0.5) ? ["Idishdagi bakteriyalar har daqiqada ikki baravar ko'payadi va idish", "daqiqa"] : ["Ko'ldagi suv o'tlari har kuni ikki baravar ko'payadi va ko'l", "kun"];
-    return { lvl: 5 + kind, q: `${txt} ${N} ${unit}da to'ladi. Uning ${what} necha ${unit}da to'lgan?`, a: N - back, e: `Har ${unit} oldin miqdor ikki baravar kam bo'lgan: ${N} − ${back} = ${N - back}.` };
-  });
-
-  // Ishchilar va devorlar
-  gen(20, "Hisob", (r) => {
-    const a = r.int(2, 9), b = r.int(2, 24);
-    if (a === b || (b * b) % a) return null;
-    return { lvl: 9, q: `${a} ta usta ${a} kunda ${a} ta devor quradi. ${b} ta usta ${b} kunda nechta devor quradi?`, a: (b * b) / a, e: `Bitta usta bir kunda 1/${a} devor quradi: ${b} × ${b} ÷ ${a} = ${(b * b) / a}.` };
-  });
-
-  // Paypoqlar
-  gen(25, "Mantiq", (r) => {
-    const cols = ["qizil", "ko'k", "yashil", "qora"].slice(0, r.int(2, 4));
-    const cnt = cols.map(() => r.int(3, 15));
-    const total = cnt.reduce((x, y) => x + y, 0);
-    const list = cols.map((c, i) => `${cnt[i]} ta ${c}`).join(", ");
-    const kind = r.int(0, 2);
-    const base = `Qutida ${list} paypoq bor. Qorong'ida qaramasdan olinadi.`;
-    if (kind === 0) return { lvl: 6, q: `${base} Bir xil rangdagi kamida bitta juftlikni kafolatli olish uchun eng kamida nechta paypoq olish kerak?`, a: cols.length + 1, e: `Eng yomon holatda har rangdan bittadan: ${cols.length} ta. Keyingisi albatta juft hosil qiladi.` };
-    if (kind === 1) { const i = r.int(0, cols.length - 1); return { lvl: 8, q: `${base} Kafolatli ravishda ikkita ${cols[i]} paypoq olish uchun eng kamida nechta paypoq olish kerak?`, a: total - cnt[i] + 2, e: `Eng yomon holatda avval boshqa rangdagi ${total - cnt[i]} tasi chiqadi.` }; }
-    const mn = Math.min(...cnt);
-    return { lvl: 9, q: `${base} Har bir rangdan kamida bittadan bo'lishini kafolatlash uchun eng kamida nechta paypoq olish kerak?`, a: total - mn + 1, e: `Eng yomon holatda eng kam rangdan boshqa hammasi chiqadi: ${total - mn} ta.` };
-  });
-
-  // Kalendar
-  gen(25, "Mantiq", (r) => {
-    const X = r.int(0, 6), D = r.int(8, 31);
-    const month = r.pick(["yanvar", "mart", "may", "iyul", "avgust", "oktabr", "dekabr"]);
-    return { lvl: 5, q: `${month[0].toUpperCase() + month.slice(1)} oyining 1-sanasi ${dl(X)}. Shu oyning ${D}-sanasi haftaning qaysi kuni?`, a: DAY(X + D - 1), e: `${D} − 1 = ${D - 1} kun keyin; qoldiq ${(D - 1) % 7}.` };
-  });
-
-  // Kitob betlari
-  gen(30, "Hisob", (r) => {
-    const n = r.chance(0.35) ? r.int(15, 99) : r.int(100, 600);
-    const digits = n < 100 ? 9 + 2 * (n - 9) : 189 + 3 * (n - 99);
-    return { lvl: n < 100 ? 7 : 8, q: `Kitob betlarini 1 dan boshlab raqamlash uchun jami ${digits} ta raqam ishlatildi. Kitobda necha bet bor?`, a: n, e: n < 100 ? `1–9: 9 raqam, qolgani ikki xonali: (${digits} − 9) ÷ 2 = ${n - 9} ta bet.` : `1–9: 9, 10–99: 180 raqam. Qolgan ${digits - 189} ÷ 3 = ${n - 99} ta uch xonali bet.` };
-  });
-
-  // Yig'indi va ko'paytma
-  gen(30, "Hisob", (r) => {
-    const a = r.int(3, 25), b = r.int(2, a - 1);
-    if (r.chance(0.5)) return { lvl: 7, q: `Ikki natural sonning yig'indisi ${a + b}, ko'paytmasi esa ${a * b}. Ulardan kattasi qaysi?`, a: a, e: `${a} + ${b} = ${a + b}, ${a} × ${b} = ${a * b}.` };
-    return { lvl: 8, q: `Ikki natural sonning ayirmasi ${a - b}, ko'paytmasi esa ${a * b}. Ulardan kichigi qaysi?`, a: b, e: `${a} − ${b} = ${a - b}, ${a} × ${b} = ${a * b}.` };
-  });
-
-  // Anagrammalar
-  function anagrams() {
-    const r = rng(777);
-    const out = [];
-    for (const [cat, list] of Object.entries(WORDS)) {
-      for (const w of list) {
-        const t = tokens(w);
-        let s;
-        let guard = 0;
-        do {
-          s = t.slice();
-          for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
-          guard++;
-        } while (s.join("") === t.join("") && guard < 20);
-        const n = t.length;
-        const lvl = n <= 4 ? 2 : n === 5 ? 3 : n === 6 ? 4 : n === 7 ? 5 : n === 8 ? 6 : n === 9 ? 7 : 8;
-        out.push({ lvl, cat: "So'z", q: `Harflari aralashib ketgan so'zni tiklang (${cat}):\n${s.join(" ")}`, a: w });
-      }
-    }
-    return out;
-  }
-
-  // ---------- Yig'ish ----------
-  const ALL = [];
-  const seen = new Set();
-  function add(id, o) {
-    if (seen.has(o.q)) return false;
-    seen.add(o.q);
-    const a = String(o.a).toUpperCase();
-    ALL.push({ id, lvl: o.lvl, cat: o.cat, q: o.q, a, e: o.e || "", num: /^\d+$/.test(a) });
-    return true;
-  }
-  H.forEach((h, i) => add("h" + i, { lvl: h[0], cat: h[1], q: h[2], a: h[3], e: h[4] }));
-  anagrams().forEach((o, i) => add("w" + i, o));
-  G.forEach((g, gi) => {
-    const r = rng(1000 + gi * 7919);
-    let made = 0, tries = 0;
-    while (made < g.n && tries < g.n * 60) {
-      tries++;
-      const o = g.f(r);
-      if (!o || o.a === null || o.a === undefined) continue;
-      if (add(`g${gi}_${made}`, { ...o, cat: g.cat })) made++;
-    }
-  });
-
-  window.QUESTIONS = ALL;
+  window.QUESTIONS = DATA.map(([id, lvl, cat, q, a, e]) => ({ id, lvl, cat, q, a: String(a).toUpperCase(), e: e || "", num: /^\d+$/.test(String(a)) }));
   window.QTOKENS = tokens;
 })();

@@ -24,6 +24,15 @@
     try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return fresh(); }
   }
   let S = load();
+  // Bazadan o'chirilgan savollarni saqlangan o'yindan olib tashlash
+  if (S.order) {
+    const before = S.order.slice(0, S.idx).filter((id) => byId.has(id)).length;
+    S.order = S.order.filter((id) => byId.has(id));
+    S.idx = Math.min(before, S.order.length);
+  }
+  if (S.cur && !byId.has(S.cur.id)) S.cur = null;
+  if (S.cur && S.cur.id !== (S.order || [])[S.idx]) S.cur = null;
+  S.favs = (S.favs || []).filter((id) => byId.has(id));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
   function shuffle(a) {
