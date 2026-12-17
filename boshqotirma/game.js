@@ -8,6 +8,8 @@
   const HINT_COST = 25;     // bitta harf ochish narxi
   const SKIP_COST = 60;     // savolni o'tkazib yuborish narxi
   const GIFT = 30;          // reklama ko'rib olinadigan tanga
+  const MIN_GAP = 30;       // bir turdagi savollar orasidagi eng kam masofa
+  const ORDER_V = 2;        // tartiblash qoidasi versiyasi
   const KEY = "boshqotirma_v1";
   const POOL = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "X", "Y", "Z", "O'", "G'"];
 
@@ -31,6 +33,13 @@
     S.idx = Math.min(before, S.order.length);
   }
   if (S.cur && !byId.has(S.cur.id)) S.cur = null;
+  // Eski qoida bilan tuzilgan o'yin: o'tilgan qismi qoladi, qolgani yangi qoida bo'yicha tartiblanadi
+  if (S.order && S.orderV !== ORDER_V) {
+    const keepN = S.idx + (S.cur && S.cur.id === S.order[S.idx] ? 1 : 0);
+    const head = S.order.slice(0, keepN);
+    S.order = head.concat(buildOrder(S.order.slice(keepN), head));
+    S.orderV = ORDER_V;
+  }
   if (S.cur && S.cur.id !== (S.order || [])[S.idx]) S.cur = null;
   S.favs = (S.favs || []).filter((id) => byId.has(id));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -40,11 +49,38 @@
     return a;
   }
 
-  // Osondan qiyinga: har bir daraja ichida tasodifiy tartib
-  function buildOrder() {
-    const lv = {};
-    for (const q of Q) (lv[q.lvl] = lv[q.lvl] || []).push(q.id);
-    return Object.keys(lv).map(Number).sort((a, b) => a - b).flatMap((l) => shuffle(lv[l]));
+  // Tartib: bir turdagi savollar orasida kamida MIN_GAP ta boshqa savol bo'ladi,
+  // shu shart ichida esa eng past darajadagi savol tanlanadi (osondan qiyinga).
+  // history — allaqachon o'tilgan savollar (davom etayotgan o'yin uchun).
+  function buildOrder(ids, history) {
+    const kind = window.QKIND;
+    let rest = shuffle((ids || Q.map((q) => q.id)).map((id) => byId.get(id)).filter(Boolean));
+    const past = (history || []).map((id) => byId.get(id)).filter(Boolean);
+    const last = {};
+    past.forEach((q, i) => (last[kind(q)] = i));
+    const out = [];
+    while (rest.length) {
+      const t = past.length + out.length;
+      const gap = (q) => (last[kind(q)] === undefined ? Infinity : t - last[kind(q)]);
+      const minL = Math.min(...rest.map((q) => q.lvl));
+      let c = [];
+      for (const w of [2, 4, 99]) {
+        c = rest.filter((q) => gap(q) >= MIN_GAP && q.lvl <= minL + w);
+        if (c.length) break;
+      }
+      if (!c.length) {
+        // Takrorlanish muqarrar bo'lsa — eng uzoq vaqt oldin chiqqan turni olamiz
+        const m = Math.max(...rest.map(gap));
+        c = rest.filter((q) => gap(q) === m);
+      }
+      const lo = Math.min(...c.map((q) => q.lvl));
+      c = c.filter((q) => q.lvl === lo);
+      const q = c[Math.floor(Math.random() * c.length)];
+      rest.splice(rest.indexOf(q), 1);
+      last[kind(q)] = t;
+      out.push(q.id);
+    }
+    return out;
   }
 
   // ---------- Ekranlar ----------
@@ -65,6 +101,7 @@
 
   function startNew() {
     S.order = buildOrder();
+    S.orderV = ORDER_V;
     S.idx = 0;
     S.since = 0;
     S.cur = null;
@@ -443,6 +480,7 @@
       <ul class="rules">
         <li>Jami ${Q.length} ta savol: topishmoq, mantiq, IQ, ketma-ketlik va hisob.</li>
         <li>Savollar osondan boshlanib, 10-darajagacha qiyinlashadi. Har yangi o'yinda tartib aralashtiriladi.</li>
+        <li>Bir xil turdagi savollar (masalan, yosh yoki tanga masalalari) ketma-ket chiqmaydi: bir turdagi savol kamida ${MIN_GAP} ta boshqa savoldan keyin qaytadi.</li>
         <li>Har bir savolga ${TIME} soniya beriladi. Vaqt tugasa, davom etish uchun reklama ko'riladi.</li>
         <li>Har ${AD_EVERY} ta savoldan keyin qisqa reklama chiqadi.</li>
         <li>To'g'ri javob: +${REWARD} tanga. 💡 orqali harf ochish (${HINT_COST}) yoki savolni o'tkazish (${SKIP_COST}).</li>

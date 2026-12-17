@@ -490,4 +490,20 @@
   const tokens = (s) => s.toUpperCase().replace(/[ʻʼ’‘`]/g, "'").match(/[OG]'|[^\s]/g) || [];
   window.QUESTIONS = DATA.map(([id, lvl, cat, q, a, e]) => ({ id, lvl, cat, q, a: String(a).toUpperCase(), e: e || "", num: /^\d+$/.test(String(a)) }));
   window.QTOKENS = tokens;
+
+  // Savol turi: bir xil qolipdagi savollar bitta turga kiradi (yosh masalalari, tanga-tarozi va h.k.).
+  // Bir turdagi savollar o'yinda kamida 30 ta savol oraliq bilan chiqadi.
+  const FAMILY = {
+    g13: "yosh", g14: "yosh", h66: "yosh",
+    g15: "korishish", g16: "korishish",
+    g23: "hafta", g24: "hafta",
+    g3: "ketma", g5: "ketma", h115: "ketma",
+    h75: "tanga", h82: "tanga", h97: "tanga",
+    h72: "kub", h86: "kub", h87: "kub", h88: "kub", h90: "kub",
+    h143: "ortiqcha", h144: "ortiqcha", h145: "ortiqcha",
+    h101: "raqam", h102: "raqam", g34: "raqam",
+    h65: "ishchi", h78: "ishchi", h104: "ishchi",
+    h61: "yarim", h64: "yarim", h80: "yarim",
+  };
+  window.QKIND = (q) => FAMILY[q.id] || FAMILY[q.id.split("_")[0]] || (q.id[0] === "g" ? q.id.split("_")[0] : q.id);
 })();
