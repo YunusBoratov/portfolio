@@ -3,7 +3,9 @@
 
   // ---------- Sozlamalar ----------
   const TIME = 60;          // har bir savol uchun soniya
-  const AD_EVERY = 5;       // har 5 ta savoldan keyin majburiy reklama
+  const AD_EVERY = 7;       // har 7 ta savoldan keyin majburiy reklama
+  const AD_MIN_GAP = 120;   // ikki majburiy reklama orasida kamida shuncha soniya
+  const FREE_START = 10;    // yangi o'yinchi uchun dastlabki reklamasiz savollar
   const REWARD = 10;        // to'g'ri javob uchun tanga
   const HINT_COST = 25;     // bitta harf ochish narxi
   const SKIP_COST = 60;     // savolni o'tkazib yuborish narxi
@@ -21,7 +23,7 @@
   const vibrate = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
   // ---------- Holat ----------
-  function fresh() { return { coins: 100, solved: 0, favs: [], order: null, idx: 0, since: 0, cur: null, pendingAd: false }; }
+  function fresh() { return { coins: 100, solved: 0, favs: [], order: null, idx: 0, since: 0, cur: null, pendingAd: false, played: 0, lastAd: 0 }; }
   function load() {
     try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return fresh(); }
   }
@@ -264,7 +266,9 @@
     S.idx++;
     S.cur = null;
     S.since++;
-    if (S.since >= AD_EVERY) { S.since = 0; S.pendingAd = true; }
+    S.played = (S.played || 0) + 1;
+    const gapOk = Date.now() - (S.lastAd || 0) >= AD_MIN_GAP * 1000;
+    if (S.played >= FREE_START && S.since >= AD_EVERY && gapOk) S.pendingAd = true;
     save();
   }
 
@@ -273,9 +277,17 @@
     loadCurrent();
   }
 
+  // Majburiy reklama ko'rildi: hisob noldan, keyingisi kamida AD_MIN_GAP soniyadan keyin
+  function adSeen() {
+    S.since = 0;
+    S.lastAd = Date.now();
+    save();
+  }
+
   async function runForcedAd() {
     stopTimer();
     await Ads.show("interstitial");
+    adSeen();
     S.pendingAd = false;
     save();
   }
@@ -353,6 +365,7 @@
       ad: async () => {
         closeModal();
         await Ads.show("rewarded");
+        adSeen();
         c.timedOut = false;
         c.left = TIME;
         save();
@@ -428,6 +441,7 @@
 
   async function gift() {
     await Ads.show("rewarded");
+    S.lastAd = Date.now();
     S.coins += GIFT;
     save();
     $("coins").textContent = S.coins;
@@ -482,7 +496,7 @@
         <li>Savollar osondan boshlanib, 10-darajagacha qiyinlashadi. Har yangi o'yinda tartib aralashtiriladi.</li>
         <li>Bir xil turdagi savollar (masalan, yosh yoki tanga masalalari) ketma-ket chiqmaydi: bir turdagi savol kamida ${MIN_GAP} ta boshqa savoldan keyin qaytadi.</li>
         <li>Har bir savolga ${TIME} soniya beriladi. Vaqt tugasa, davom etish uchun reklama ko'riladi.</li>
-        <li>Har ${AD_EVERY} ta savoldan keyin qisqa reklama chiqadi.</li>
+        <li>Dastlabki ${FREE_START} ta savol reklamasiz. Keyin har ${AD_EVERY} ta savoldan so'ng qisqa reklama chiqadi (ikki reklama orasida kamida ${AD_MIN_GAP / 60} daqiqa).</li>
         <li>To'g'ri javob: +${REWARD} tanga. 💡 orqali harf ochish (${HINT_COST}) yoki savolni o'tkazish (${SKIP_COST}).</li>
         <li>🎁 sovg'a qutisi — reklama ko'rib +${GIFT} tanga.</li>
       </ul>
