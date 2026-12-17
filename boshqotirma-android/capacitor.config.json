@@ -1,0 +1,13 @@
+{
+  "appId": "uz.boshqotirma.app",
+  "appName": "Boshqotirma",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#120b24"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

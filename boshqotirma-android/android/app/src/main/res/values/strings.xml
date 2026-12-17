@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Boshqotirma</string>
+    <string name="title_activity_main">Boshqotirma</string>
+    <string name="package_name">uz.boshqotirma.app</string>
+    <string name="custom_url_scheme">uz.boshqotirma.app</string>
+    <!-- AdMob ilova ID'si. Hozir Google test ID'si — o'zingiznikiga almashtiring (ca-app-pub-XXXXXXXX~YYYYYYYY) -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>
