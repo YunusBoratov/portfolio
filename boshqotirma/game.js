@@ -440,7 +440,8 @@
   }
 
   async function gift() {
-    await Ads.show("rewarded");
+    const shown = await Ads.show("rewarded");
+    if (!shown) { toast("Reklama hozir yo'q — internetni tekshirib, keyinroq urining"); return; }
     S.lastAd = Date.now();
     S.coins += GIFT;
     save();
@@ -505,7 +506,9 @@
   }
 
   // ---------- Modal va xabar ----------
+  let modalState = null;
   function modal(html, actions, locked) {
+    modalState = { actions, locked };
     const m = $("modal");
     $("sheet").innerHTML = html;
     m.hidden = false;
@@ -515,7 +518,23 @@
       if (e.target === m && !locked && actions.close) actions.close();
     };
   }
-  function closeModal() { $("modal").hidden = true; $("sheet").innerHTML = ""; }
+  function closeModal() { modalState = null; $("modal").hidden = true; $("sheet").innerHTML = ""; }
+
+  // Android "Orqaga" tugmasi: oyna → yopiladi, o'yin → bosh menyu, bosh menyu → ilovadan chiqish
+  function onBack(exitApp) {
+    if (!$("ad").hidden) return; // reklama paytida ishlamaydi
+    if (!$("modal").hidden && modalState) {
+      const a = modalState.actions;
+      if (!modalState.locked && a.close) return a.close();
+      if (a.home) return a.home();
+      return; // majburiy oyna (masalan, "Keyingi savol") — tugmani bosish kerak
+    }
+    if ($("game").classList.contains("active")) return goHome();
+    exitApp();
+  }
+  const capApp = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.capacitorExports
+    ? window.capacitorExports.registerPlugin("App") : null;
+  if (capApp) capApp.addListener("backButton", () => onBack(() => { save(); capApp.exitApp(); }));
 
   let toastEl = null, toastT = 0;
   function toast(text) {

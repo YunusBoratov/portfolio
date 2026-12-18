@@ -39,10 +39,33 @@
       AdMob.addListener("bannerAdSizeChanged", (s) => {
         if (b && s && s.height) b.style.height = s.height + "px";
       });
+      preload("interstitial");
+      preload("rewarded");
       await AdMob.showBanner({ adId: ADMOB.ids.banner, adSize: "ADAPTIVE_BANNER", position: "BOTTOM_CENTER", margin: 0, isTesting: ADMOB.test });
     } catch (e) {
       ready = !!AdMob;
     }
+  }
+
+  // ---------- Oldindan yuklash ----------
+  // Keyingi reklama doim tayyor turadi: ko'rsatish kerak bo'lganda kutish bo'lmaydi va reklama tushib qolmaydi.
+  const slot = { interstitial: null, rewarded: null }; // null | Promise (yuklanmoqda / yuklangan)
+  const loaded = { interstitial: false, rewarded: false };
+
+  function preload(kind) {
+    if (!AdMob || slot[kind]) return slot[kind];
+    const rewarded = kind === "rewarded";
+    const opts = { adId: rewarded ? ADMOB.ids.rewarded : ADMOB.ids.interstitial, isTesting: ADMOB.test };
+    slot[kind] = (rewarded ? AdMob.prepareRewardVideoAd(opts) : AdMob.prepareInterstitial(opts))
+      .then(() => { loaded[kind] = true; return true; })
+      .catch(() => {
+        // yuklanmadi (internet yo'q yoki reklama topilmadi) — 30 soniyadan keyin qayta urinamiz
+        slot[kind] = null;
+        loaded[kind] = false;
+        setTimeout(() => preload(kind), 30000);
+        return false;
+      });
+    return slot[kind];
   }
 
   // Reklama yopilguncha kutadi. Yuklanmasa yoki xato bo'lsa — o'yinchi qotib qolmasligi uchun darhol davom etadi.
@@ -54,20 +77,25 @@
     return new Promise(async (resolve) => {
       const handles = [];
       let finished = false;
-      const finish = () => {
+      const finish = (shown) => {
         if (finished) return;
         finished = true;
         handles.forEach((h) => h && h.remove && h.remove());
-        resolve(true);
+        slot[kind] = null;
+        loaded[kind] = false;
+        preload(kind); // keyingisini tayyorlab qo'yamiz
+        resolve(shown === true);
       };
       try {
-        handles.push(await AdMob.addListener(ev.done, finish));
-        handles.push(await AdMob.addListener(ev.fail, finish));
-        const opts = { adId: rewarded ? ADMOB.ids.rewarded : ADMOB.ids.interstitial, isTesting: ADMOB.test };
-        if (rewarded) { await AdMob.prepareRewardVideoAd(opts); await AdMob.showRewardVideoAd(); }
-        else { await AdMob.prepareInterstitial(opts); await AdMob.showInterstitial(); }
+        // Reklama hali yuklanmagan bo'lsa ko'pi bilan 8 soniya kutamiz
+        const ok = loaded[kind] || (await Promise.race([preload(kind), new Promise((r) => setTimeout(() => r(false), 8000))]));
+        if (!ok) return finish(false);
+        handles.push(await AdMob.addListener(ev.done, () => finish(true)));
+        handles.push(await AdMob.addListener(ev.fail, () => finish(false)));
+        if (rewarded) await AdMob.showRewardVideoAd();
+        else await AdMob.showInterstitial();
       } catch (e) {
-        finish();
+        finish(false);
       }
     });
   }
@@ -124,10 +152,11 @@
     try { return await fn(); } finally { el.hidden = true; close.hidden = false; }
   }
 
-  /** Reklama ko'rsatadi. kind: "interstitial" | "rewarded". Reklama yopilganda resolve bo'ladi. */
+  /** Reklama ko'rsatadi. kind: "interstitial" | "rewarded".
+   *  Yopilganda resolve bo'ladi: true — reklama ko'rsatildi, false — ko'rsatib bo'lmadi (internet yo'q va h.k.). */
   async function show(kind) {
     if (AdMob && ready) return withOverlay(() => showNative(kind));
-    if (AdMob) return true; // ilovada AdMob ishga tushmagan bo'lsa demo ko'rsatmaymiz
+    if (AdMob) return false; // ilovada AdMob ishga tushmagan bo'lsa demo ko'rsatmaymiz
     return showDemo();
   }
 
