@@ -16,7 +16,7 @@ QANDAY O‘YNALADI
 IMKONIYATLAR
 • Cheksiz darajalar: har biri oldingisidan qiyinroq
 • Vaqtga qarshi: 7-darajadan boshlab so‘zlarni vaqt tugamasdan toping
-• Har safar yangi so‘zlar: qaytadan boshlasangiz, jumboqlar takrorlanmaydi
+• Doim yangi jumboqlar: darajalar takrorlanmaydi, vaqt tugasa, o‘sha jumboqni qaytadan yechasiz
 • Kunlik bonus: har kuni qaytib, kattaroq sovg‘a oling
 • Kun so‘zi: har kuni yangi jumboq
 • 9 ta til: o‘zbek, ingliz, rus, turk, ispan, nemis, fransuz, portugal va indonez

@@ -16,7 +16,7 @@ CÓMO JUGAR
 CARACTERÍSTICAS
 • Niveles sin fin: cada uno es más difícil que el anterior
 • Contra el reloj: desde el nivel 7, encuentra todas las palabras antes de que se acabe el tiempo
-• Palabras nuevas cada vez: al empezar de nuevo, los retos no se repiten
+• Retos siempre nuevos: los niveles no se repiten y, si se acaba el tiempo, puedes reintentar el mismo
 • Premio diario: vuelve cada día y gana más
 • Reto del día: un nuevo desafío cada día
 • 9 idiomas: español, inglés, uzbeko, ruso, turco, alemán, francés, portugués e indonesio

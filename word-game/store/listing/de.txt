@@ -16,7 +16,7 @@ SO WIRD GESPIELT
 FUNKTIONEN
 • Endlose Level: jedes ist etwas schwerer als das vorherige
 • Gegen die Zeit: ab Level 7 findest du alle Wörter, bevor die Zeit abläuft
-• Immer neue Wörter: beim Neustart wiederholen sich die Rätsel nicht
+• Immer neue Rätsel: kein Level wiederholt sich; nach Zeitablauf versuchst du dasselbe Rätsel erneut
 • Tagesbonus: Komm jeden Tag wieder und sammle größere Belohnungen
 • Rätsel des Tages: jeden Tag eine neue Herausforderung
 • 9 Sprachen: Deutsch, Englisch, Usbekisch, Russisch, Türkisch, Spanisch, Französisch, Portugiesisch und Indonesisch

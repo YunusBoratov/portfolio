@@ -197,7 +197,7 @@
 
   // ---------- Daraja ----------
   let level; // { mode, n, puzzle, words, layout, letters, found:Set, opened:Set, bonus:Set, seconds }
-  // forceNew: qaytadan boshlashda boshqa so'zlar bilan yangi jumboq
+  // forceNew: shu daraja uchun boshqa jumboq tanlash (hozir ishlatilmaydi)
   function startLevel(mode, forceNew) {
     const n = levelNumber();
     const key = mode === "daily" ? "daily:" + dateKey() : "main:" + n;
@@ -276,13 +276,15 @@
     sfx.bad(); vibrate([80, 60, 80]);
     $("timeTitle").textContent = t("timeUp");
     $("timeAdBtn").textContent = `🎬 +${AD_EXTRA_SECONDS} ${t("seconds")}`;
-    $("timeAdBtn").hidden = !window.Ads.rewardedReady;
+    // AdMob ishlayotgan bo'lsa tugma ko'rinadi; reklama oldindan yuklanmagan bo'lsa, bosilganda yuklanadi
+    $("timeAdBtn").hidden = !window.Ads.ready;
     $("timeRestartBtn").textContent = "↻ " + t("restart");
     $("timeNote").textContent = t("restartNote");
     $("timeModal").classList.add("show");
   }
   $("timeAdBtn").onclick = async () => {
     $("timeModal").classList.remove("show");
+    toast(t("adLoading"), 10000);
     if (await window.Ads.showRewarded()) {
       timer.left = AD_EXTRA_SECONDS;
       timer.total = Math.max(timer.total, AD_EXTRA_SECONDS);
@@ -290,11 +292,17 @@
       toast(`+${AD_EXTRA_SECONDS} ${t("seconds")}`);
     } else {
       timeUp(); // reklama chiqmadi: yana tanlash oynasi
+      toast(t("adUnavailable"), 2500);
     }
   };
+  // Qaytadan boshlash: O'SHA jumboq, topilgan so'zlar tozalanadi, vaqt to'liq qaytadan
   $("timeRestartBtn").onclick = () => {
     $("timeModal").classList.remove("show");
-    startLevel("main", true); // boshqa so'zlar bilan yangi jumboq
+    if (state.current) {
+      Object.assign(state.current, { found: [], opened: [], bonus: [], timeLeft: level.seconds });
+      store.save();
+    }
+    startLevel("main");
   };
 
   function shuffle(arr) {
@@ -511,7 +519,7 @@
   $("hintBtn").onclick = () => {
     if (state.coins < HINT_COST) {
       sfx.bad();
-      if (window.Ads.rewardedReady) askAd(); else toast(t("noCoins"));
+      if (window.Ads.ready) askAd(); else toast(t("noCoins"));
       return;
     }
     const closed = level.layout.words
@@ -538,8 +546,18 @@
   $("adNo").onclick = () => $("adModal").classList.remove("show");
   $("adYes").onclick = async () => {
     $("adModal").classList.remove("show");
+    toast(t("adLoading"), 10000);
     if (await window.Ads.showRewarded()) { addCoins(AD_REWARD); toast(t("adThanks")); }
+    else toast(t("adUnavailable"), 2500);
   };
+
+  // Diagnostika: bosh ekrandagi tangalarni 5 marta tez bosing -> reklama holati ko'rinadi
+  let debugTaps = 0, debugTimer;
+  document.querySelector(".home-coins").addEventListener("click", () => {
+    debugTaps++; clearTimeout(debugTimer);
+    debugTimer = setTimeout(() => (debugTaps = 0), 1500);
+    if (debugTaps >= 5) { debugTaps = 0; alert(window.Ads.debug()); }
+  });
 
   let toastTimer;
   function toast(msg, ms) {

@@ -16,7 +16,7 @@ COMMENT JOUER
 FONCTIONNALITÉS
 • Niveaux infinis : chacun est un peu plus difficile que le précédent
 • Contre la montre : dès le niveau 7, trouvez tous les mots avant la fin du temps
-• De nouveaux mots à chaque fois : en recommençant, les grilles ne se répètent pas
+• Toujours de nouvelles grilles : aucun niveau ne se répète, et si le temps est écoulé, vous pouvez réessayer la même
 • Bonus du jour : revenez chaque jour pour des récompenses plus grandes
 • Défi du jour : un nouveau défi chaque jour
 • 9 langues : français, anglais, ouzbek, russe, turc, espagnol, allemand, portugais et indonésien

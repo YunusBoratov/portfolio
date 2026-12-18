@@ -16,7 +16,7 @@ CARA BERMAIN
 FITUR
 • Level tanpa batas: setiap level lebih sulit dari sebelumnya
 • Lawan waktu: mulai level 7, temukan semua kata sebelum waktu habis
-• Kata baru setiap kali: saat mulai lagi, teka-teki tidak berulang
+• Teka-teki selalu baru: level tidak berulang, dan jika waktu habis kamu bisa mencoba lagi teka-teki yang sama
 • Bonus harian: kembali setiap hari untuk hadiah yang lebih besar
 • Teka-teki harian: tantangan baru setiap hari
 • 9 bahasa: Indonesia, Inggris, Uzbek, Rusia, Turki, Spanyol, Jerman, Prancis, dan Portugis

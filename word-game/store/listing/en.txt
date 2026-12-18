@@ -16,7 +16,7 @@ HOW TO PLAY
 FEATURES
 • Endless levels: every level is a bit harder than the last
 • Beat the clock: from level 7, find all the words before time runs out
-• New words every time: puzzles do not repeat when you start over
+• Fresh puzzles: levels never repeat, and if time runs out you can retry the same puzzle
 • Daily bonus: come back every day for bigger rewards
 • Daily puzzle: a new challenge every day
 • 9 languages: English, Uzbek, Russian, Turkish, Spanish, German, French, Portuguese and Indonesian

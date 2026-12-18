@@ -16,7 +16,7 @@ NASIL OYNANIR
 ÖZELLİKLER
 • Sonsuz seviye: her biri bir öncekinden zor
 • Zamana karşı: 7. seviyeden itibaren süre bitmeden tüm kelimeleri bul
-• Her seferinde yeni kelimeler: baştan başlayınca bulmacalar tekrarlanmaz
+• Hep yeni bulmacalar: seviyeler tekrarlanmaz, süre biterse aynı bulmacayı yeniden deneyebilirsin
 • Günlük ödül: her gün gel, ödüller büyüsün
 • Günün bulmacası: her gün yeni bir meydan okuma
 • 9 dil: Türkçe, İngilizce, Özbekçe, Rusça, İspanyolca, Almanca, Fransızca, Portekizce ve Endonezce
